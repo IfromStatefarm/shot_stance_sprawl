@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app_theme.dart';
 import '../../l10n/app_text.dart';
 import '../drill/providers.dart';
 
@@ -13,6 +14,8 @@ Future<void> showMembershipPlans(BuildContext context) =>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: const Color(0xFF0C0C0E),
+      constraints: const BoxConstraints(maxWidth: 640),
       builder: (_) => const MembershipSheet(),
     );
 
@@ -34,247 +37,435 @@ class MembershipSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(proPurchaseProvider);
-    final options = {for (final o in state.memberships) o.plan: o};
+    final annual = state.optionFor(MembershipPlan.annual);
+    final monthly = state.optionFor(MembershipPlan.monthly);
+    final founding = state.optionFor(MembershipPlan.founding);
     final busy = state.loading || state.purchasePending || state.restorePending;
+    final canBuy =
+        !busy && state.storeAvailable && state.ageEligible && !state.isPro;
+    final annualPrice = annual?.price ?? '\$39.99';
+    final monthlyPrice = monthly?.price ?? '\$6.99';
+    final trial = annual == null || annual.trialDays == 7;
+    final savings = annual != null && monthly != null
+        ? annualSavingsPercent(annual, monthly)
+        : annual == null && monthly == null
+            ? 52
+            : null;
+    final monthlyEquivalent = NumberFormat.simpleCurrency(
+      name: annual?.currencyCode ?? 'USD',
+      locale: AppLanguageScope.languageOf(context),
+    ).format((annual?.renewalAmount ?? 39.99) / 12);
+
+    void buy(MembershipPlan plan) =>
+        unawaited(ref.read(proPurchaseProvider.notifier).buyPro(plan: plan));
+
     return FractionallySizedBox(
-      heightFactor: .94,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(children: [
-              Expanded(
-                  child: Text(
-                      _copy(context, 'Choose your membership',
-                          'Elige tu membresía', 'Выберите подписку'),
-                      style: Theme.of(context).textTheme.headlineSmall)),
-              IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                  icon: const Icon(Icons.close)),
-            ]),
-            Text(_copy(
-                context,
-                'All memberships include all premium features.',
-                'Todas las membresías incluyen todas las funciones premium.',
-                'Все подписки включают все премиум-функции.')),
-            if (busy) const LinearProgressIndicator(),
-            if (!state.ageEligible)
-              Text(_copy(
-                  context,
-                  'Memberships are available to users age 13 or older.',
-                  'Las membresías están disponibles a partir de los 13 años.',
-                  'Подписки доступны пользователям от 13 лет.')),
-            if (options.isEmpty && !state.loading)
-              Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(_copy(
-                      context,
-                      'Membership purchases are currently unavailable. US launch prices are shown below; local prices and offer eligibility may vary.',
-                      'Las compras no están disponibles actualmente. Abajo se muestran los precios de lanzamiento en USD; los precios locales y la elegibilidad pueden variar.',
-                      'Покупки сейчас недоступны. Ниже указаны стартовые цены в долларах США; местные цены и условия доступности могут отличаться.'))),
-            for (final plan in MembershipPlan.values)
-              _MembershipCard(
-                plan: plan,
-                option: options[plan],
-                monthly: options[MembershipPlan.monthly],
-                onBuy: !busy &&
-                        state.storeAvailable &&
-                        state.ageEligible &&
-                        !state.isPro &&
-                        options[plan] != null
-                    ? () => unawaited(ref
-                        .read(proPurchaseProvider.notifier)
-                        .buyPro(plan: plan))
-                    : null,
+      heightFactor: .97,
+      child: Theme(
+        data: AppTheme.dark(),
+        child: Material(
+          color: const Color(0xFF0C0C0E),
+          child: Stack(children: [
+            SingleChildScrollView(
+              key: const Key('membership-scroll'),
+              padding: const EdgeInsets.only(bottom: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _MembershipHero(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Benefit(
+                            text: _copy(
+                                context,
+                                'Unlimited shadow wrestling workouts',
+                                'Entrenamientos ilimitados de lucha sin compañero',
+                                'Неограниченные тренировки по борьбе с тенью')),
+                        _Benefit(
+                            text: _copy(
+                                context,
+                                'Unlock every challenge and achievement',
+                                'Desbloquea todos los retos y logros',
+                                'Откройте все испытания и достижения')),
+                        _Benefit(
+                            text: _copy(
+                                context,
+                                'Customize your personal training routine',
+                                'Personaliza tu rutina de entrenamiento',
+                                'Настройте личную программу тренировок')),
+                        _Benefit(
+                            text: _copy(
+                                context,
+                                'Track your progress throughout the season',
+                                'Sigue tu progreso durante toda la temporada',
+                                'Следите за прогрессом в течение сезона')),
+                        const SizedBox(height: 20),
+                        if (busy) const LinearProgressIndicator(),
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1B191D),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                                color: AppBrandColors.red, width: 1.5),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 12,
+                                  runSpacing: 8,
+                                  children: [
+                                    Text(
+                                        _copy(
+                                            context,
+                                            'Annual membership',
+                                            'Membresía anual',
+                                            'Годовая подписка'),
+                                        style: const TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w700)),
+                                    if (savings != null)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 5),
+                                        decoration: BoxDecoration(
+                                            color: AppBrandColors.gold,
+                                            borderRadius:
+                                                BorderRadius.circular(6)),
+                                        child: Text(
+                                            _copy(context, 'SAVE {0}%',
+                                                'AHORRA {0}%', 'ЭКОНОМИЯ {0}%',
+                                                args: [savings]),
+                                            style: const TextStyle(
+                                                color: AppBrandColors.black,
+                                                fontWeight: FontWeight.w900,
+                                                fontSize: 12)),
+                                      ),
+                                  ]),
+                              const SizedBox(height: 10),
+                              Text(
+                                  _copy(context, '{0} / year', '{0} / año',
+                                      '{0} / год', args: [annualPrice]),
+                                  style: const TextStyle(
+                                      fontSize: 32,
+                                      fontWeight: FontWeight.w900)),
+                              const SizedBox(height: 3),
+                              Text(
+                                  _copy(
+                                      context,
+                                      'Equivalent to {0} per month',
+                                      'Equivale a {0} al mes',
+                                      'Эквивалент {0} в месяц',
+                                      args: [monthlyEquivalent]),
+                                  style: const TextStyle(
+                                      color: Color(0xFFCCC7CF))),
+                              if (annual == null) const _ReferencePrice(),
+                              const SizedBox(height: 16),
+                              FilledButton(
+                                key: const ValueKey('buy-annual'),
+                                style: FilledButton.styleFrom(
+                                    backgroundColor: AppBrandColors.red,
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size.fromHeight(54),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14, vertical: 14),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(12))),
+                                onPressed: canBuy && annual != null
+                                    ? () => buy(MembershipPlan.annual)
+                                    : null,
+                                child: Text(
+                                    trial
+                                        ? _copy(
+                                            context,
+                                            'Start 7-Day Free Trial',
+                                            'Iniciar prueba gratis de 7 días',
+                                            'Начать 7 дней бесплатно')
+                                        : _copy(
+                                            context,
+                                            'Continue with Annual Membership',
+                                            'Continuar con membresía anual',
+                                            'Продолжить с годовой подпиской'),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800)),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                  _copy(
+                                      context,
+                                      trial
+                                          ? 'Then {0} per year. Automatically renews unless canceled.'
+                                          : '{0} per year. Automatically renews unless canceled.',
+                                      trial ? 'Después, {0} al año. Se renueva automáticamente hasta que canceles.' : '{0} al año. Se renueva automáticamente hasta que canceles.',
+                                      trial ? 'Затем {0} в год. Автоматическое продление до отмены.' : '{0} в год. Автоматическое продление до отмены.',
+                                      args: [
+                                        annual?.renewalPrice ?? annualPrice
+                                      ]),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                      fontSize: 12, color: Color(0xFFCCC7CF))),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          key: const ValueKey('buy-monthly'),
+                          style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(color: Color(0xFF77717C)),
+                              padding: const EdgeInsets.all(16),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14))),
+                          onPressed: canBuy && monthly != null
+                              ? () => buy(MembershipPlan.monthly)
+                              : null,
+                          child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 12,
+                              runSpacing: 4,
+                              children: [
+                                Text(
+                                    _copy(
+                                        context,
+                                        'Monthly membership',
+                                        'Membresía mensual',
+                                        'Месячная подписка'),
+                                    style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700)),
+                                Text(
+                                    _copy(context, '{0}/mo', '{0}/mes',
+                                        '{0}/мес.', args: [monthlyPrice]),
+                                    style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w800)),
+                              ]),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                            _copy(
+                                context,
+                                '{0} per month. Automatically renews unless canceled.',
+                                '{0} al mes. Se renueva automáticamente hasta que canceles.',
+                                '{0} в месяц. Автоматическое продление до отмены.',
+                                args: [
+                                  monthly?.renewalPrice ?? monthlyPrice
+                                ]),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 11, color: Color(0xFFB4AFB9))),
+                        if (monthly == null) const _ReferencePrice(),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          key: const Key('continue-free'),
+                          onPressed: () => Navigator.pop(context),
+                          style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size.fromHeight(48)),
+                          child: Text(
+                              _copy(
+                                  context,
+                                  'Continue with limited free access',
+                                  'Continuar con acceso gratuito limitado',
+                                  'Продолжить с ограниченным бесплатным доступом'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  decoration: TextDecoration.underline)),
+                        ),
+                        if (!state.ageEligible)
+                          _Notice(
+                              text: _copy(
+                                  context,
+                                  'Memberships are available to users age 13 or older.',
+                                  'Las membresías están disponibles a partir de los 13 años.',
+                                  'Подписки доступны пользователям от 13 лет.'))
+                        else if (annual == null && !busy)
+                          _Notice(
+                              text: _copy(
+                                  context,
+                                  'Purchases are currently unavailable. Trial is for eligible new members.',
+                                  'Las compras no están disponibles actualmente. La prueba es para nuevos miembros elegibles.',
+                                  'Покупки сейчас недоступны. Пробный период доступен новым участникам, соответствующим условиям.')),
+                        if (state.errorMessage != null)
+                          _Notice(
+                              text:
+                                  userFacingPurchaseError(state.errorMessage)),
+                        if (annual?.trialDays == 7)
+                          _Notice(
+                              text: _copy(
+                                  context,
+                                  'Cancel before the 7-day trial ends to avoid the annual charge.',
+                                  'Cancela antes de que termine la prueba de 7 días para evitar el cobro anual.',
+                                  'Отмените подписку до окончания 7 дней, чтобы избежать годовой оплаты.')),
+                        if (founding != null)
+                          ExpansionTile(
+                            key: const Key('founding-offer'),
+                            tilePadding: EdgeInsets.zero,
+                            title: Text(
+                                _copy(
+                                    context,
+                                    'Founding member offer',
+                                    'Oferta para miembros fundadores',
+                                    'Предложение для первых участников'),
+                                style: const TextStyle(fontSize: 14)),
+                            subtitle: Text(_copy(context, '{0} first year',
+                                '{0} el primer año', '{0} за первый год',
+                                args: [founding.price])),
+                            children: [
+                              Text(_copy(
+                                  context,
+                                  'Renews at {0} annually after the first year until canceled.',
+                                  'Después del primer año se renueva por {0} al año hasta que canceles.',
+                                  'После первого года продлевается за {0} в год до отмены.',
+                                  args: [founding.renewalPrice])),
+                              TextButton(
+                                  key: const ValueKey('buy-founding'),
+                                  onPressed: canBuy
+                                      ? () => buy(MembershipPlan.founding)
+                                      : null,
+                                  child: Text(_copy(
+                                      context,
+                                      'Choose founding offer',
+                                      'Elegir oferta para fundadores',
+                                      'Выбрать стартовое предложение'))),
+                            ],
+                          ),
+                        const SizedBox(height: 8),
+                        Wrap(alignment: WrapAlignment.center, children: [
+                          TextButton(
+                              onPressed: state.ageEligible && !busy
+                                  ? () => unawaited(ref
+                                      .read(proPurchaseProvider.notifier)
+                                      .restorePurchases())
+                                  : null,
+                              child: Text(_copy(
+                                  context,
+                                  'Restore purchases',
+                                  'Restaurar compras',
+                                  'Восстановить покупки'))),
+                          TextButton(
+                              onPressed: () => unawaited(launchUrl(
+                                  Uri.parse(termsOfUseUrl),
+                                  mode: LaunchMode.externalApplication)),
+                              child: Text(_copy(context, 'Terms of Use',
+                                  'Términos de uso', 'Условия использования'))),
+                          TextButton(
+                              onPressed: () => unawaited(launchUrl(
+                                  Uri.parse(privacyPolicyUrl),
+                                  mode: LaunchMode.externalApplication)),
+                              child: Text(_copy(
+                                  context,
+                                  'Privacy Policy',
+                                  'Política de privacidad',
+                                  'Политика конфиденциальности'))),
+                        ]),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            if (state.errorMessage != null)
-              Text(userFacingPurchaseError(state.errorMessage),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            Text(
-                _copy(
-                    context,
-                    'Memberships renew automatically unless canceled in your store account. Cancel before a trial ends to avoid the annual charge. Trial and launch offers are subject to store eligibility.',
-                    'Las membresías se renuevan automáticamente hasta que las canceles en la tienda. Cancela antes de que termine la prueba para evitar el cobro anual. Las ofertas dependen de la elegibilidad en la tienda.',
-                    'Подписки продлеваются автоматически, пока вы не отмените их в магазине. Отмените пробный период до его окончания, чтобы избежать годовой оплаты. Доступность предложений определяется магазином.'),
-                style: Theme.of(context).textTheme.bodySmall),
-            Wrap(alignment: WrapAlignment.center, children: [
-              TextButton(
-                  onPressed: state.ageEligible && !busy
-                      ? () => unawaited(ref
-                          .read(proPurchaseProvider.notifier)
-                          .restorePurchases())
-                      : null,
-                  child: Text(_copy(context, 'Restore purchases',
-                      'Restaurar compras', 'Восстановить покупки'))),
-              TextButton(
-                  onPressed: () => unawaited(launchUrl(Uri.parse(termsOfUseUrl),
-                      mode: LaunchMode.externalApplication)),
-                  child: Text(_copy(context, 'Terms of Use', 'Términos de uso',
-                      'Условия использования'))),
-              TextButton(
-                  onPressed: () => unawaited(launchUrl(
-                      Uri.parse(privacyPolicyUrl),
-                      mode: LaunchMode.externalApplication)),
-                  child: Text(_copy(
-                      context,
-                      'Privacy Policy',
-                      'Política de privacidad',
-                      'Политика конфиденциальности'))),
-            ]),
-          ],
+            ),
+            Positioned(
+                top: 8,
+                right: 8,
+                child: IconButton.filledTonal(
+                    onPressed: () => Navigator.pop(context),
+                    tooltip:
+                        MaterialLocalizations.of(context).closeButtonTooltip,
+                    style: IconButton.styleFrom(
+                        backgroundColor: const Color(0xB3000000),
+                        foregroundColor: Colors.white),
+                    icon: const Icon(Icons.close))),
+          ]),
         ),
       ),
     );
   }
 }
 
-class _MembershipCard extends StatelessWidget {
-  final MembershipPlan plan;
-  final MembershipOption? option;
-  final MembershipOption? monthly;
-  final VoidCallback? onBuy;
-  const _MembershipCard(
-      {required this.plan, this.option, this.monthly, this.onBuy});
-
+class _MembershipHero extends StatelessWidget {
+  const _MembershipHero();
   @override
-  Widget build(BuildContext context) {
-    final annual = plan == MembershipPlan.annual;
-    final founding = plan == MembershipPlan.founding;
-    final price = option?.price ??
-        (founding
-            ? '\$29.99'
-            : annual
-                ? '\$39.99'
-                : '\$6.99');
-    final renewal =
-        option?.renewalPrice ?? (annual || founding ? '\$39.99' : '\$6.99');
-    final savings = annual && option != null && monthly != null
-        ? annualSavingsPercent(option!, monthly!)
-        : annual && option == null && monthly == null
-            ? 52
-            : null;
-    final title = founding
-        ? _copy(
-            context,
-            'Founding member offer',
-            'Oferta para miembros fundadores',
-            'Предложение для первых участников')
-        : annual
-            ? _copy(context, 'Annual membership', 'Membresía anual',
-                'Годовая подписка')
-            : _copy(context, 'Monthly membership', 'Membresía mensual',
-                'Месячная подписка');
-    final trial = option?.trialDays == 7;
-    final language = AppLanguageScope.languageOf(context);
-    final equivalent =
-        annual && (option == null || option!.currencyCode == 'USD')
-            ? NumberFormat.simpleCurrency(name: 'USD', locale: language)
-                .format((option?.renewalAmount ?? 39.99) / 12)
-            : null;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child:
-            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(title, style: Theme.of(context).textTheme.titleLarge),
-          if (founding)
-            Text(_copy(context, 'Launch special', 'Oferta de lanzamiento',
-                'Стартовое предложение')),
-          if (savings != null)
-            Text(_copy(context, 'Save {0}%', 'Ahorra {0}%', 'Экономия {0}%',
-                args: [savings])),
-          const SizedBox(height: 8),
-          if (option == null)
-            Text(_copy(context, 'US launch price (USD)',
-                'Precio de lanzamiento en USD', 'Стартовая цена в USD')),
-          Text(price, style: Theme.of(context).textTheme.headlineLarge),
-          Text(founding
-              ? _copy(context, 'first year', 'el primer año', 'за первый год')
-              : annual
-                  ? _copy(context, '/ year', '/ año', '/ год')
-                  : _copy(context, '/ month', '/ mes', '/ месяц')),
-          const SizedBox(height: 8),
-          if (plan == MembershipPlan.monthly)
-            Text(_copy(
-                context,
-                'For casual and seasonal wrestlers.',
-                'Para luchadores ocasionales y de temporada.',
-                'Для нерегулярных и сезонных тренировок.')),
-          if (equivalent != null)
-            Text(_copy(
-                context,
-                'Just {0} per month, billed annually.',
-                'Solo {0} al mes, con cobro anual.',
-                'Всего {0} в месяц при годовой оплате.',
-                args: [equivalent])),
-          if (annual && (trial || option == null))
-            Text(_copy(
-                context,
-                trial
-                    ? '7-day free trial'
-                    : '7-day free trial for eligible new members',
-                trial
-                    ? 'Prueba gratis de 7 días'
-                    : 'Prueba gratis de 7 días para nuevos miembros elegibles',
-                trial
-                    ? '7 дней бесплатно'
-                    : '7 дней бесплатно для новых участников, соответствующих условиям')),
-          if (annual) ...[
-            Text(_copy(context, 'All premium features',
-                'Todas las funciones premium', 'Все премиум-функции')),
-            Text(_copy(context, 'Year-round training', 'Entrena todo el año',
-                'Тренировки круглый год')),
-          ],
-          Text(founding
-              ? _copy(
-                  context,
-                  'Renews at {0} annually after the first year until canceled.',
-                  'Después del primer año se renueva por {0} al año hasta que canceles.',
-                  'После первого года продлевается за {0} в год до отмены.',
-                  args: [
-                      renewal
-                    ])
-              : annual
-                  ? _copy(
-                      context,
-                      trial
-                          ? 'After 7 days free, {0} per year until canceled.'
-                          : 'Renews at {0} per year until canceled.',
-                      trial
-                          ? 'Tras 7 días gratis, {0} al año hasta que canceles.'
-                          : 'Se renueva por {0} al año hasta que canceles.',
-                      trial
-                          ? 'После 7 бесплатных дней — {0} в год до отмены.'
-                          : 'Продление за {0} в год до отмены.',
-                      args: [renewal])
-                  : _copy(
-                      context,
-                      'Renews at {0} per month until canceled.',
-                      'Se renueva por {0} al mes hasta que canceles.',
-                      'Продление за {0} в месяц до отмены.',
-                      args: [renewal])),
-          const SizedBox(height: 12),
-          FilledButton(
-            key: ValueKey('buy-${plan.name}'),
-            onPressed: onBuy,
-            child: Text(option == null
-                ? _copy(context, 'Currently unavailable', 'No disponible',
-                    'Сейчас недоступно')
-                : trial
-                    ? _copy(
-                        context,
-                        'Start 7-day free trial',
-                        'Iniciar prueba gratis de 7 días',
-                        'Начать 7 дней бесплатно')
-                    : _copy(context, 'Continue with {0}', 'Continuar por {0}',
-                        'Продолжить за {0}',
-                        args: [price])),
-          ),
+  Widget build(BuildContext context) => AspectRatio(
+        aspectRatio: 1.22,
+        child: Stack(fit: StackFit.expand, children: [
+          Image.asset('assets/images/snap_and_go_membership.png',
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              semanticLabel: 'Snap & Go Wrestling Coach'),
+          const DecoratedBox(
+              decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                Colors.transparent,
+                Color(0x050C0C0E),
+                Color(0xFF0C0C0E)
+              ],
+                      stops: [
+                0,
+                .55,
+                1
+              ]))),
         ]),
-      ),
-    );
-  }
+      );
+}
+
+class _Benefit extends StatelessWidget {
+  final String text;
+  const _Benefit({required this.text});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Padding(
+              padding: EdgeInsets.only(top: 2),
+              child: Icon(Icons.check_circle,
+                  color: AppBrandColors.gold, size: 19)),
+          const SizedBox(width: 10),
+          Expanded(
+              child: Text(text,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w600))),
+        ]),
+      );
+}
+
+class _ReferencePrice extends StatelessWidget {
+  const _ReferencePrice();
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(
+            _copy(
+                context,
+                'US launch price (USD). Local prices may vary.',
+                'Precio de lanzamiento en USD. Los precios locales pueden variar.',
+                'Стартовая цена в USD. Местные цены могут отличаться.'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 11, color: Color(0xFFB4AFB9))),
+      );
+}
+
+class _Notice extends StatelessWidget {
+  final String text;
+  const _Notice({required this.text});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text(text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: Color(0xFFCCC7CF))),
+      );
 }

@@ -162,11 +162,15 @@ void main() {
       'renewal is visible and founding button selects the founding offer',
       (tester) async {
     final controller = await pumpSheet(tester);
-    expect(find.text('Save 52%'), findsOneWidget);
+    expect(find.text('SAVE 52%'), findsOneWidget);
+    expect(find.text('Equivalent to \$3.33 per month'), findsOneWidget);
     expect(
-        find.text('Just \$3.33 per month, billed annually.'), findsOneWidget);
-    expect(find.text('After 7 days free, \$39.99 per year until canceled.'),
+        find.text(
+            'Then \$39.99 per year. Automatically renews unless canceled.'),
         findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('founding-offer')));
+    await tester.tap(find.byKey(const Key('founding-offer')));
+    await tester.pumpAndSettle();
     final renewal = find.text(
         'Renews at \$39.99 annually after the first year until canceled.');
     await tester.ensureVisible(renewal);
@@ -182,43 +186,71 @@ void main() {
       'no store products shows launch reference prices with disabled checkout',
       (tester) async {
     await pumpSheet(tester, storeProducts: []);
-    for (final plan in MembershipPlan.values) {
+    for (final plan in [MembershipPlan.annual, MembershipPlan.monthly]) {
       expect(
           tester
-              .widget<FilledButton>(find.byKey(ValueKey('buy-${plan.name}')))
+              .widget<ButtonStyleButton>(
+                  find.byKey(ValueKey('buy-${plan.name}')))
               .onPressed,
           isNull);
     }
-    expect(find.text('\$6.99'), findsOneWidget);
-    expect(find.text('\$39.99'), findsOneWidget);
-    expect(find.text('\$29.99'), findsOneWidget);
+    expect(find.text('\$6.99/mo'), findsOneWidget);
+    expect(find.text('\$39.99 / year'), findsOneWidget);
+    expect(find.byKey(const Key('founding-offer')), findsNothing);
   });
 
   testWidgets('annual base plan never advertises an unavailable trial',
       (tester) async {
     await pumpSheet(tester,
         storeProducts: products(trial: false, founding: false));
-    expect(find.text('Start 7-day free trial'), findsNothing);
+    expect(find.text('Start 7-Day Free Trial'), findsNothing);
     expect(find.text('7-day free trial'), findsNothing);
-    expect(find.text('Renews at \$39.99 per year until canceled.'),
+    expect(find.text('\$39.99 per year. Automatically renews unless canceled.'),
         findsOneWidget);
-    expect(
-        tester
-            .widget<FilledButton>(find.byKey(const ValueKey('buy-founding')))
-            .onPressed,
-        isNull);
+    expect(find.byKey(const Key('founding-offer')), findsNothing);
   });
 
   testWidgets('age restriction disables every membership purchase',
       (tester) async {
     await pumpSheet(tester, ageEligible: false);
+    await tester.ensureVisible(find.byKey(const Key('founding-offer')));
+    await tester.tap(find.byKey(const Key('founding-offer')));
+    await tester.pumpAndSettle();
     for (final plan in MembershipPlan.values) {
       expect(
           tester
-              .widget<FilledButton>(find.byKey(ValueKey('buy-${plan.name}')))
+              .widget<ButtonStyleButton>(
+                  find.byKey(ValueKey('buy-${plan.name}')))
               .onPressed,
           isNull);
     }
+  });
+
+  testWidgets('free access dismisses the paywall without starting a purchase',
+      (tester) async {
+    final controller = FakePurchaseController(ProPurchaseState(
+        ageEligible: true,
+        storeAvailable: true,
+        loading: false,
+        products: products()));
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          proPurchaseProvider.overrideWith(() => controller),
+        ],
+        child: MaterialApp(
+            home: Builder(
+                builder: (context) => Scaffold(
+                      body: TextButton(
+                          onPressed: () => showMembershipPlans(context),
+                          child: const Text('Open membership')),
+                    )))));
+    await tester.tap(find.text('Open membership'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('continue-free')));
+    await tester.tap(find.byKey(const Key('continue-free')));
+    await tester.pumpAndSettle();
+    expect(find.byType(MembershipSheet), findsNothing);
+    expect(controller.selected, isNull);
   });
 
   for (final language in ['en', 'es', 'ru']) {
@@ -230,6 +262,9 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await pumpSheet(tester, language: language, textScale: 2);
+      await tester.ensureVisible(find.byKey(const Key('founding-offer')));
+      await tester.tap(find.byKey(const Key('founding-offer')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('buy-founding')));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

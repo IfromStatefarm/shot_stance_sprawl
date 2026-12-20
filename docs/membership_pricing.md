@@ -11,6 +11,22 @@ Approved US launch prices, December 20, 2026:
 The trial applies to standard annual membership. The founding offer has no
 separate trial. All three provide the same premium entitlement.
 
+## Subscription screen
+
+The dark subscription sheet uses the supplied Snap & Go Wrestling Coach photo
+as its hero, with these benefits above the plans: unlimited shadow wrestling
+workouts, every challenge and achievement, a customizable personal training
+routine, and season-long progress tracking.
+
+Annual membership is the primary choice with the savings badge, monthly
+equivalent, eligible 7-day trial CTA, and annual renewal disclosure. Monthly
+membership is a secondary button. “Continue with limited free access” dismisses
+the sheet without starting checkout or granting premium access. An eligible
+founding offer remains available in a secondary expandable section, with its
+first-year and renewal terms. Restore, terms, privacy, and close controls remain
+available. The photo is bundled locally; English, Spanish, and Russian copy and
+large-text layouts are supported.
+
 ## Android store catalog
 
 Keep the existing product ID `snap_go_pro_monthly`. Its legacy identifier is
@@ -36,7 +52,7 @@ The client selects only recognized base-plan/offer IDs with matching billing
 phases and sends that exact eligible offer token to checkout. An eligible trial
 is preferred for standard annual membership; otherwise the annual base plan
 shows its price without a trial claim. Missing/malformed founding offers remain
-disabled, with no substitution of the regular annual or monthly plan. Pending
+hidden, with no substitution of the regular annual or monthly plan. Pending
 or active memberships cannot start another purchase through this selector.
 
 The recurring annual price comes from the final pricing phase, not the free
@@ -72,8 +88,8 @@ See [Google Play subscription concepts](https://developer.android.com/google/pla
 and [Flutter store offer selection](https://pub.dev/packages/in_app_purchase).
 
 Local validation: static analysis is clean and the full Flutter suite passed
-205 tests. Membership regression coverage includes exact offer-token selection,
+206 tests. Membership regression coverage includes exact offer-token selection,
 annual recurring price versus trial price, first-year versus renewal pricing,
-ineligible/malformed offers, currency-safe savings, age gating, and narrow-screen
+ineligible/malformed offers, currency-safe savings, age gating, the free-access exit, and narrow-screen
 layout with 2x text in English, Spanish, and Russian. Store eligibility and paid
 transactions still require the internal-test scenarios above.
