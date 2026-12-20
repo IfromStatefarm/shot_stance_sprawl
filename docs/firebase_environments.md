@@ -70,7 +70,7 @@ flutterfire configure --yes --project=snap-and-go-prod --platforms=android,ios -
 `backend/.firebaserc` defines `dev` and `prod`. Always pass the intended alias:
 
 ```sh
-firebase deploy --only functions,firestore,storage --project dev
+firebase deploy --only "functions,firestore,storage" --project dev
 ```
 
 Production callables fail closed for App Check; the predeploy check verifies
@@ -78,3 +78,5 @@ Production callables fail closed for App Check; the predeploy check verifies
 Follow [App Check rollout](app_check_rollout.md) before production deployment.
 Confirm client and Functions configurations use the same default Storage bucket
 for team photos, and deploy Storage rules with Firestore rules and Functions.
+
+Verified production resources and remaining release gates are recorded in [production Firebase setup](production_firebase_setup.md).

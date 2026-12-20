@@ -68,7 +68,7 @@ material remains outside Git; see [Android signing](docs/android_release_signing
 Deploy backend changes separately, from `backend/`, only after testing them:
 
 ```sh
-firebase deploy --only functions,firestore,storage --project prod
+firebase deploy --only "functions,firestore,storage" --project prod
 ```
 
 A store build does not deploy Firebase. A backend deployment does not publish a
@@ -79,3 +79,5 @@ See [publishing and migration](docs/publishing.md), [Firebase environments](docs
 [store disclosures](docs/store_privacy_disclosures.md), and [iOS release](docs/ios_release.md).
 
 Interface languages are English, Español, and Русский, selected in **Setup > Language**.
+
+Verified production resources and remaining release gates are recorded in [production Firebase setup](docs/production_firebase_setup.md).
