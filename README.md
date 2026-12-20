@@ -55,7 +55,10 @@ Actions independently checks the app and backend when their files change.
 From `frontend/`, build the signed production upload bundle:
 
 ```sh
+flutter clean
+flutter pub get
 flutter build appbundle --flavor prod --release --build-name=1.0.0 --build-number=1
+python ../scripts/verify_android_release_artifact.py build/app/outputs/bundle/prodRelease/app-prod-release.aab
 ```
 
 Choose an unused build number for each Play upload. The bundle is generated at

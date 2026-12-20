@@ -46,8 +46,29 @@ Apply the audience decision in `docs/age_audience_decision.md`: target only
 branch on a clean install.
 
 ```powershell
+flutter clean
+flutter pub get
 flutter build appbundle --flavor prod --release
+python ../scripts/verify_android_release_artifact.py build/app/outputs/bundle/prodRelease/app-prod-release.aab
 & "C:/Program Files/Android/Android Studio/jbr/bin/keytool.exe" -printcert -jarfile build/app/outputs/bundle/prodRelease/app-prod-release.aab
 ```
 
 The signer must identify the upload certificate and must not contain `CN=Android Debug`.
+
+
+Use a clean build for production candidates. Run the artifact check before
+installing an APK or uploading a bundle: it compares the packaged Flutter
+instructions and loaded data with the latest compiled libraries for every
+included ABI, allowing Android's debug-symbol stripping. It requires Python 3
+and uses only the standard library. A successful Gradle build alone does not
+prove that incremental packaging included the latest Dart changes.
+
+For a phone-test APK, build and verify it from `frontend/`:
+
+```powershell
+flutter build apk --flavor prod --release
+python ../scripts/verify_android_release_artifact.py build/app/outputs/flutter-apk/app-prod-release.apk
+```
+
+If verification fails, stop before installation/upload and repeat the clean
+build. Keep signing-certificate verification as a separate required check.
