@@ -377,7 +377,7 @@ class _StartupPosterScreenState extends ConsumerState<StartupPosterScreen> {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Color(0xFF090000),
+      backgroundColor: Colors.black,
       body: SizedBox.expand(
         child: Image(
           image: AssetImage(_startupPosterAsset),

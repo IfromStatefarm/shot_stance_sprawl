@@ -243,7 +243,8 @@ class MainActivity : FlutterActivity() {
 
     private fun scaleWatermarkBitmap(source: Bitmap, videoPath: String): Bitmap {
         val videoWidth = readVideoWidth(videoPath).takeIf { it > 0 } ?: 720
-        val targetWidth = (videoWidth * 0.18f).toInt().coerceAtLeast(96)
+        // The Snap & Go wordmark is wide; keep the lettering readable.
+        val targetWidth = (videoWidth * 0.28f).toInt().coerceAtLeast(144)
         val targetHeight = (targetWidth * (source.height.toFloat() / source.width)).toInt().coerceAtLeast(1)
 
         return Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true)

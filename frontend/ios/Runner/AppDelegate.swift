@@ -52,7 +52,7 @@ import AVFoundation
       watermarkLayer.isGeometryFlipped = false 
       
       let videoSize = composition.renderSize
-      let watermarkWidth = videoSize.width * 0.15
+      let watermarkWidth = videoSize.width * 0.28
       let watermarkHeight = watermarkWidth * (watermarkImage.size.height / watermarkImage.size.width)
       
       // FIX: AVFoundation coordinates origin (0,0) is bottom-left. 
