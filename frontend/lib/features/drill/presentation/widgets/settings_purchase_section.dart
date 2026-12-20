@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../billing/membership_sheet.dart';
 import '../../../../l10n/app_text.dart';
 import '../../../../app_theme.dart';
 import '../../providers.dart';
@@ -28,23 +29,14 @@ class SettingsProCalloutGate extends ConsumerWidget {
     if (purchaseState.errorMessage != null) {
       return purchaseState.errorMessage!;
     }
-    final product = purchaseState.primaryProduct;
-    if (product == null) {
-      return currentLang == 'es'
-          ? 'Coach Mode no disponible'
-          : context.tr("Coach Mode is unavailable");
-    }
     return currentLang == 'es'
-        ? 'Videos largos, voz de coach, ad libs y videos sin marca por ${product.price}'
-        : context.tr(
-            "Long review videos, coach voice, ad libs, and watermark-free saves for {0}",
-            args: [product.price]);
+        ? 'Elige membresía mensual, anual u oferta de lanzamiento'
+        : context.tr("Choose monthly, annual, or launch membership");
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final proPurchase = ref.watch(proPurchaseProvider);
-    final proProduct = proPurchase.primaryProduct;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,15 +49,17 @@ class SettingsProCalloutGate extends ConsumerWidget {
               : context
                   .tr("Subscribe to add coach voice and long review videos")),
           trailing: FilledButton(
-            onPressed: proPurchase.canBuy
+            onPressed: proPurchase.canViewPlans
                 ? () => unawaited(
-                      ref.read(proPurchaseProvider.notifier).buyPro(),
+                      showMembershipPlans(context),
                     )
                 : null,
             child: Text(
               proPurchase.purchasePending
                   ? '...'
-                  : (proProduct?.price ?? context.tr("COACH MODE")),
+                  : currentLang == 'es'
+                      ? 'Ver planes'
+                      : context.tr("View plans"),
             ),
           ),
         ),

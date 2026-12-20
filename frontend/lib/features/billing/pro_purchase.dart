@@ -7,12 +7,16 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import '../../core/firebase_bootstrap.dart';
 import '../compliance/compliance.dart';
 import 'data/pro_purchase_repository.dart';
+import 'membership_catalog.dart';
 
-const Set<String> proProductIds = {'snap_go_pro_monthly'};
+export 'membership_catalog.dart';
+
+const Set<String> proProductIds = {coachModeProductId};
 const String privacyPolicyUrl =
     'https://keepkidswrestling.com/snap-and-go/privacy';
 const String termsOfUseUrl = 'https://keepkidswrestling.com/snap-and-go/terms';
@@ -93,19 +97,24 @@ class ProPurchaseState {
     this.errorMessage,
   });
 
-  ProductDetails? get primaryProduct {
-    for (final product in products) {
-      if (proProductIds.contains(product.id)) return product;
+  List<MembershipOption> get memberships => membershipOptions(products);
+
+  MembershipOption? optionFor(MembershipPlan plan) {
+    for (final option in memberships) {
+      if (option.plan == plan) return option;
     }
     return null;
   }
 
+  ProductDetails? get primaryProduct =>
+      optionFor(MembershipPlan.monthly)?.product ??
+      memberships.firstOrNull?.product;
+
+  bool get canViewPlans =>
+      ageEligible && !isPro && !purchasePending && !restorePending;
+
   bool get canBuy =>
-      ageEligible &&
-      storeAvailable &&
-      !loading &&
-      !purchasePending &&
-      primaryProduct != null;
+      canViewPlans && storeAvailable && !loading && memberships.isNotEmpty;
 
   ProPurchaseState copyWith({
     bool? isPro,
@@ -233,14 +242,15 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
     }
   }
 
-  Future<void> buyPro() async {
+  Future<void> buyPro({MembershipPlan plan = MembershipPlan.monthly}) async {
     if (!state.ageEligible) {
       state = state.copyWith(
         errorMessage: 'Purchases are available only to users age 13 or older.',
       );
       return;
     }
-    final product = state.primaryProduct;
+    if (!state.canViewPlans || state.loading || !state.storeAvailable) return;
+    final product = state.optionFor(plan)?.product;
     if (product == null) {
       state = state.copyWith(
         errorMessage: coachModeUnavailableMessage,
@@ -261,12 +271,18 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
       state = state.copyWith(purchasePending: true, errorMessage: null);
       // Flutter's cross-store API represents auto-renewing subscriptions as
       // non-consumables. Product configuration determines that it renews.
-      final purchaseParam = PurchaseParam(
-        productDetails: product,
-        // A one-way, deterministic UUID lets both stores attach this purchase
-        // to the app account without disclosing the Firebase UID.
-        applicationUserName: storeAccountToken(user.uid),
-      );
+      // Pass the exact eligible plan/offer returned by Play, including its
+      // token; never infer the offer from a shared product ID or list order.
+      final purchaseParam = product is GooglePlayProductDetails
+          ? GooglePlayPurchaseParam(
+              productDetails: product,
+              offerToken: product.offerToken,
+              applicationUserName: storeAccountToken(user.uid),
+            )
+          : PurchaseParam(
+              productDetails: product,
+              applicationUserName: storeAccountToken(user.uid),
+            );
       final purchaseStarted = await _iap.buyNonConsumable(
         purchaseParam: purchaseParam,
       );

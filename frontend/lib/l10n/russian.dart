@@ -1,5 +1,11 @@
 // Russian interface copy. Numbered placeholders preserve runtime values.
 const russianTranslations = <String, String>{
+  "View plans": "Посмотреть планы",
+  "View membership plans": "Посмотреть планы подписки",
+  "Choose monthly, annual, or launch membership":
+      "Выберите месячную, годовую или стартовую подписку",
+  "Coach Mode is optional and renews automatically monthly or annually, depending on your plan, until canceled. Manage or cancel it through your store account.":
+      "Режим тренера необязателен. Подписка автоматически продлевается ежемесячно или ежегодно согласно выбранному плану до отмены. Управление и отмена доступны в вашем магазине.",
   "Update now": "Обновить",
   "Enjoying Snap & Go?": "Нравится Snap & Go?",
   "You completed a workout. Would you rate the app?":

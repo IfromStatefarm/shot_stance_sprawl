@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../billing/membership_sheet.dart';
 import '../../../../l10n/app_text.dart';
 import '../../../../app_theme.dart';
 import '../../providers.dart';
@@ -195,9 +196,8 @@ class HomeCalloutTile extends ConsumerWidget {
                   onTap: () {
                     if (isPro) {
                       onRecordTapped();
-                    } else if (proPurchase.canBuy) {
-                      unawaited(
-                          ref.read(proPurchaseProvider.notifier).buyPro());
+                    } else if (proPurchase.canViewPlans) {
+                      unawaited(showMembershipPlans(context));
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(

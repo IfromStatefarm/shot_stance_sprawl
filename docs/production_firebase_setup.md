@@ -72,7 +72,8 @@ store purchases.
    App Signing SHA-256 fingerprint in Firebase and link Play Integrity to this
    cloud project. Use a Play internal-test installation to verify real App
    Check tokens and connected sign-in/team/export/deletion flows.
-2. Configure `snap_go_pro_monthly`, its base plan, license testers, and runtime
+2. Configure `snap_go_pro_monthly` with the monthly/annual base plans and trial/
+   founding offers in [membership pricing](membership_pricing.md), license testers, and runtime
    account app access in Play Console. Grant Google's Play notification identity
    Publisher on the single notification topic and configure RTDN in Play.
    Then test purchase, restore, cancellation/refund, and entitlement updates.

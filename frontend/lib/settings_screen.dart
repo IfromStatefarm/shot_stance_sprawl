@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'features/billing/membership_sheet.dart';
 import 'l10n/app_text.dart';
 import 'app_theme.dart';
 import 'core/local_file_storage.dart';
@@ -19,8 +20,8 @@ import 'features/recordings/recordings.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  void _buyPro(WidgetRef ref) {
-    unawaited(ref.read(proPurchaseProvider.notifier).buyPro());
+  void _buyPro(BuildContext context) {
+    unawaited(showMembershipPlans(context));
   }
 
   Future<void> _launchURL(String urlString) async {
@@ -303,7 +304,7 @@ class SettingsScreen extends ConsumerWidget {
                 if (config.adLibsEnabled)
                   SettingsAdLibSlotsManager(
                     isPro: isPro,
-                    onUpgradeTap: () => _buyPro(ref),
+                    onUpgradeTap: () => _buyPro(context),
                   ),
                 const Divider(height: 1),
                 ExpansionTile(
@@ -330,7 +331,7 @@ class SettingsScreen extends ConsumerWidget {
             child: _SubscriptionStatus(
               currentLang: currentLang,
               purchaseState: proState,
-              onBuyTap: () => _buyPro(ref),
+              onBuyTap: () => _buyPro(context),
               onRestoreTap: () => unawaited(
                 ref.read(proPurchaseProvider.notifier).restorePurchases(),
               ),
@@ -543,7 +544,7 @@ class _SubscriptionStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEs = currentLang == 'es';
-    final product = purchaseState.primaryProduct;
+    final product = purchaseState.optionFor(MembershipPlan.monthly)?.product;
     final isPro = purchaseState.isPro;
 
     return Column(
@@ -559,10 +560,10 @@ class _SubscriptionStatus extends StatelessWidget {
                 ? (isEs ? 'Activo' : context.tr("Active"))
                 : product == null
                     ? (isEs
-                        ? 'Coach Mode no disponible'
-                        : context.tr("Coach Mode unavailable"))
+                        ? 'Ver planes de membresía'
+                        : context.tr("View membership plans"))
                     : (isEs
-                        ? 'Videos largos, voz de coach y ad libs - ${product.price} al mes'
+                        ? 'Videos largos, voz de coach y ad libs - ${product.price} (plan mensual)'
                         : context.tr(
                             "Long videos, coach voice, and ad libs - {0} per month",
                             args: [product.price])),
@@ -570,7 +571,7 @@ class _SubscriptionStatus extends StatelessWidget {
           trailing: isPro
               ? const Icon(Icons.check_circle, color: AppBrandColors.gold)
               : FilledButton(
-                  onPressed: purchaseState.canBuy ? onBuyTap : null,
+                  onPressed: purchaseState.canViewPlans ? onBuyTap : null,
                   child: Text(
                     purchaseState.purchasePending
                         ? '...'
@@ -600,9 +601,9 @@ class _SubscriptionStatus extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Text(
             isEs
-                ? 'Coach Mode es opcional y se renueva automaticamente cada mes hasta que lo canceles. Administra o cancela la suscripcion desde tu cuenta de la tienda.'
+                ? 'Coach Mode es opcional y se renueva automaticamente cada mes o cada año según el plan elegido hasta que lo canceles. Administra o cancela la suscripcion desde tu cuenta de la tienda.'
                 : context.tr(
-                    "Coach Mode is optional and renews automatically every month until canceled. Manage or cancel it through your store account."),
+                    "Coach Mode is optional and renews automatically monthly or annually, depending on your plan, until canceled. Manage or cancel it through your store account."),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),

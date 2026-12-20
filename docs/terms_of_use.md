@@ -1,6 +1,6 @@
 # Snap & Go Terms of Use
 
-**Last updated: October 10, 2026**
+**Last updated: December 20, 2026**
 
 These Terms of Use govern your use of the Snap & Go mobile application and
 related services provided by Keep Kids Wrestling (collectively, “Snap & Go”).
@@ -21,15 +21,24 @@ app or request deletion using the account-deletion page.
 ## Coach Mode subscription
 
 Snap & Go includes optional free features. **Snap & Go Coach Mode** is an
-optional, auto-renewing monthly subscription that provides the features shown
-on the purchase screen, such as longer review videos, coach voice options, ad
+optional, auto-renewing monthly or annual membership that provides the features
+shown on the purchase screen, such as longer review videos, coach voice options, ad
 libs, custom callouts, and watermark-free saves. The exact price in your local
 currency is displayed before purchase.
 
+US launch pricing is $6.99 per month or $39.99 per year (equivalent to about
+$3.33 per month, billed annually; 52% less than twelve monthly payments).
+Eligible new annual members may receive a 7-day free trial, followed by $39.99
+per year unless canceled before the trial ends. The founding member launch
+offer is $29.99 for the first year, then $39.99 per year until canceled. The
+founding offer does not include a separate trial. Local prices, taxes, and
+offer eligibility may vary; the purchase screen and store confirmation show
+the applicable amount, billing period, trial, and renewal terms before purchase.
+
 - Payment is charged to your Apple App Store or Google Play account when the
-  purchase is confirmed.
-- The subscription renews automatically every month until canceled through
-  your store account.
+  purchase is confirmed, or when an applicable free trial ends.
+- The subscription renews automatically monthly or annually according to the
+  selected plan until canceled through your store account.
 - You can manage or cancel the subscription in your Apple App Store or Google
   Play subscription settings. Cancellation takes effect according to the
   applicable store's rules, and access normally continues through the paid

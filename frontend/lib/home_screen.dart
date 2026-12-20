@@ -8,6 +8,7 @@ import 'package:shot_stance_sprawl/features/drill/presentation/drill_presentatio
 import 'package:shot_stance_sprawl/features/drill/presentation/settings_presentation.dart';
 import 'package:shot_stance_sprawl/features/social/social.dart';
 
+import 'features/billing/membership_sheet.dart';
 import 'l10n/app_text.dart';
 import 'app_theme.dart';
 import 'core/app_interaction_feedback.dart';
@@ -373,8 +374,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _showProPrompt({String? unavailableMessage}) {
     final proPurchase = ref.read(proPurchaseProvider);
-    if (proPurchase.canBuy) {
-      unawaited(ref.read(proPurchaseProvider.notifier).buyPro());
+    if (proPurchase.canViewPlans) {
+      unawaited(showMembershipPlans(context));
       return;
     }
 
