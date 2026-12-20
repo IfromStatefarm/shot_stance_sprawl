@@ -45,7 +45,14 @@ boolean. Store credentials are kept in the server-only
 claims them, and are rechecked with Apple or Google before an entitlement is
 returned.
 
-Set the Apple credentials before deploying Functions:
+Android production uses `ENABLE_APPLE_IAP=false`: Apple-only endpoints and secret
+bindings are omitted, while Google Play verification remains enabled. Project
+dotenv settings load before export discovery as well as at runtime; deployment
+therefore selects the same runtime identity and scheduled functions. Existing
+environment values take precedence, including emulator overrides.
+
+For an iOS launch, enable Apple billing and set real Apple credentials before
+deploying Functions:
 
 ```sh
 firebase functions:secrets:set APPLE_IAP_ISSUER_ID

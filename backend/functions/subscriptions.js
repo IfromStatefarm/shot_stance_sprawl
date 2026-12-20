@@ -17,6 +17,9 @@ const {enforceAppCheck} = require("./app_check");
 const db = getFirestore();
 const productId = "snap_go_pro_monthly";
 const purchaseCollection = "subscriptionPurchases";
+// An Android deployment can explicitly omit Apple credentials and endpoints.
+// Existing iOS/development deployments keep their current default behavior.
+const appleIapEnabled = process.env.ENABLE_APPLE_IAP !== "false";
 
 const androidPackageName = defineString("ANDROID_IAP_PACKAGE_NAME", {
   default: "com.snapandgo.shadowwrestling",
@@ -24,19 +27,19 @@ const androidPackageName = defineString("ANDROID_IAP_PACKAGE_NAME", {
 const appleBundleId = defineString("APPLE_IAP_BUNDLE_ID", {
   default: "com.snapandgo.shadowwrestling",
 });
-const appleAppId = defineString("APPLE_IAP_APP_ID", {
+const appleAppId = appleIapEnabled ? defineString("APPLE_IAP_APP_ID", {
   description: "The app's numeric Apple ID from App Store Connect.",
-});
-const appleIssuerId = defineSecret("APPLE_IAP_ISSUER_ID");
-const appleKeyId = defineSecret("APPLE_IAP_KEY_ID");
-const applePrivateKey = defineSecret("APPLE_IAP_PRIVATE_KEY");
-const appleSharedSecret = defineSecret("APPLE_IAP_SHARED_SECRET");
-const appleSecrets = [
+}) : null;
+const appleIssuerId = appleIapEnabled ? defineSecret("APPLE_IAP_ISSUER_ID") : null;
+const appleKeyId = appleIapEnabled ? defineSecret("APPLE_IAP_KEY_ID") : null;
+const applePrivateKey = appleIapEnabled ? defineSecret("APPLE_IAP_PRIVATE_KEY") : null;
+const appleSharedSecret = appleIapEnabled ? defineSecret("APPLE_IAP_SHARED_SECRET") : null;
+const appleSecrets = appleIapEnabled ? [
   appleIssuerId,
   appleKeyId,
   applePrivateKey,
   appleSharedSecret,
-];
+] : [];
 const callableOptions = {enforceAppCheck, secrets: appleSecrets};
 const appleRootCertificates = [
   "AppleIncRootCertificate.cer",
@@ -90,7 +93,7 @@ function decodeJwsPayload(value) {
 }
 
 function configuredAppleAppId() {
-  const value = String(appleAppId.value() || "").trim();
+  const value = String(appleAppId?.value() || "").trim();
   if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
     throw new HttpsError(
         "failed-precondition", "APPLE_IAP_APP_ID is not configured.");
@@ -402,6 +405,10 @@ async function verifyAppleReceipt(receipt) {
 }
 
 async function verifyApple(verificationData, purchaseId, uid) {
+  if (!appleIapEnabled) {
+    throw new HttpsError(
+        "failed-precondition", "App Store purchases are not enabled for this deployment.");
+  }
   const jws = decodeJwsPayload(verificationData);
   if (jws?.transactionId) {
     return verifyAppleServerApi(
@@ -423,6 +430,10 @@ async function verifyCredential(provider, credential, uid) {
     return verifyGoogle(credential.purchaseToken, uid);
   }
   if (provider === "app_store") {
+    if (!appleIapEnabled) {
+      throw new HttpsError(
+          "failed-precondition", "App Store purchases are not enabled for this deployment.");
+    }
     if (credential.transactionId) {
       try {
         return await verifyAppleServerApi(credential.transactionId, uid);
@@ -576,38 +587,41 @@ exports.handlePlaySubscriptionNotification = onMessagePublished(
       await refreshPurchase("google_play", token);
     });
 
-exports.handleAppStoreSubscriptionNotification = onRequest(
-    {secrets: appleSecrets},
-    async (request, response) => {
-      const signedPayload = request.body?.signedPayload;
-      if (typeof signedPayload !== "string" || !signedPayload) {
-        response.status(400).send("invalid notification");
-        return;
-      }
-      const verifiers = [
-        appleNotificationVerifier(Environment.PRODUCTION),
-        appleNotificationVerifier(Environment.SANDBOX),
-      ];
-      let identity;
-      try {
-        identity = await verifiedAppStoreNotificationIdentity(
-            signedPayload, verifiers);
-      } catch (error) {
-        if (error instanceof VerificationException &&
-            error.status === VerificationStatus.RETRYABLE_VERIFICATION_FAILURE) {
-          console.error("App Store notification verification unavailable", error);
-          response.status(503).send("verification unavailable");
+if (appleIapEnabled) {
+  exports.handleAppStoreSubscriptionNotification = onRequest(
+      {secrets: appleSecrets},
+      async (request, response) => {
+        const signedPayload = request.body?.signedPayload;
+        if (typeof signedPayload !== "string" || !signedPayload) {
+          response.status(400).send("invalid notification");
           return;
         }
-        console.warn("Rejected invalid App Store notification", error);
-        response.status(400).send("invalid notification");
-        return;
-      }
-      if (identity) {
-        await refreshPurchase("app_store", identity);
-      }
-      response.status(200).send("ok");
-    });
+        const verifiers = [
+          appleNotificationVerifier(Environment.PRODUCTION),
+          appleNotificationVerifier(Environment.SANDBOX),
+        ];
+        let identity;
+        try {
+          identity = await verifiedAppStoreNotificationIdentity(
+              signedPayload, verifiers);
+        } catch (error) {
+          if (error instanceof VerificationException &&
+              error.status === VerificationStatus.RETRYABLE_VERIFICATION_FAILURE) {
+            console.error("App Store notification verification unavailable", error);
+            response.status(503).send("verification unavailable");
+            return;
+          }
+          console.warn("Rejected invalid App Store notification", error);
+          response.status(400).send("invalid notification");
+          return;
+        }
+        if (identity) {
+          await refreshPurchase("app_store", identity);
+        }
+        response.status(200).send("ok");
+      });
+}
+
 
 exports._test = {
   appleResultFromHistory,

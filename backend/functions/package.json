@@ -7,7 +7,7 @@
   },
   "scripts": {
     "check": "node --check index.js && node --check subscriptions.js && node --check social.js && node --check team.js && node --check badges.js && node --check social_helpers.js && node --check app_check.js && node scripts/verify_app_check_config.js",
-    "test": "node --test test/social_helpers.test.js test/subscriptions.test.js test/badges.test.js",
+    "test": "node --test test/social_helpers.test.js test/subscriptions.test.js test/production_config.test.js test/badges.test.js",
     "test:badges": "firebase emulators:exec --config ../firebase.json --project demo-snap-and-go --only firestore \"node --test test/badges.integration.test.js\"",
     "test:rules": "firebase emulators:exec --config ../firebase.json --project demo-snap-and-go --only firestore \"node --test test/firestore.rules.test.js\"",
     "test:account": "firebase emulators:exec --config ../firebase.json --project demo-snap-and-go --only auth,firestore,functions,storage \"node --test test/account_data.integration.test.js\"",

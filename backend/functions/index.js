@@ -1,9 +1,32 @@
+const {existsSync} = require("node:fs");
+const {join} = require("node:path");
+
+// Firebase discovers exports before injecting user dotenv values. Load the
+// selected project's non-secret config first so discovery and runtime agree.
+// Explicit runtime/emulator environment values keep precedence.
+const projectId = process.env.GCLOUD_PROJECT;
+if (projectId && /^[a-z0-9-]+$/.test(projectId)) {
+  const projectEnv = join(__dirname, `.env.${projectId}`);
+  if (existsSync(projectEnv)) process.loadEnvFile(projectEnv);
+}
+
 const {initializeApp} = require("firebase-admin/app");
 const {getAuth} = require("firebase-admin/auth");
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {getStorage} = require("firebase-admin/storage");
 const {HttpsError, onCall} = require("firebase-functions/v2/https");
 const {enforceAppCheck} = require("./app_check");
+const {setGlobalOptions} = require("firebase-functions/v2");
+
+// Production selects a dedicated keyless identity in its project env file.
+// Development and emulator runs retain their own default identity.
+setGlobalOptions({
+  region: "us-central1",
+  minInstances: 0,
+  maxInstances: 5,
+  ...(process.env.FUNCTIONS_RUNTIME_SERVICE_ACCOUNT ?
+    {serviceAccount: process.env.FUNCTIONS_RUNTIME_SERVICE_ACCOUNT} : {}),
+});
 
 initializeApp();
 

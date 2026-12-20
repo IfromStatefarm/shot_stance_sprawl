@@ -36,13 +36,13 @@ Start the app from `../frontend/` with the dev flavor and
 Run these commands from this directory, explicitly choosing the environment:
 
 ```sh
-firebase deploy --only functions,firestore,storage --project dev
+firebase deploy --only "functions,firestore,storage" --project dev
 ```
 
 After device verification and production console setup:
 
 ```sh
-firebase deploy --only functions,firestore,storage --project prod
+firebase deploy --only "functions,firestore,storage" --project prod
 ```
 
 Signing keys and store uploads belong to the frontend release process. Firebase
@@ -53,3 +53,10 @@ See [Functions operations](functions/README.md),
 [App Check rollout](../docs/app_check_rollout.md),
 [account authentication](../docs/account_authentication.md), and
 [Firebase environments](../docs/firebase_environments.md).
+
+Production uses a keyless `snap-go-runtime` service account, zero warm instances,
+and at most five instances per function. Callable App Check remains enforced.
+The Android configuration excludes unused Apple secret bindings; enable and
+configure Apple billing explicitly when preparing an iOS release.
+
+See [deployed production setup](../docs/production_firebase_setup.md) for verified resources and remaining Play release gates.
