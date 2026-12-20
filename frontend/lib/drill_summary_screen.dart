@@ -7,6 +7,7 @@ import 'package:gal/gal.dart';
 
 import 'l10n/app_text.dart';
 import 'app_theme.dart';
+import 'home_screen.dart';
 import 'core/app_interaction_feedback.dart';
 import 'core/local_file_storage.dart';
 import 'features/account/account.dart';
@@ -658,8 +659,10 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
             isEs: isEs,
             sharing: _isSharingWorkout,
             onShare: () => _shareCompletedWorkout(lang),
-            onHome: () =>
-                Navigator.of(context).popUntil((route) => route.isFirst),
+            onHome: () => Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+              (route) => false,
+            ),
           ),
         ],
       ),

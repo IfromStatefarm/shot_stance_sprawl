@@ -245,6 +245,9 @@ class _DrillRunnerScreenState extends ConsumerState<DrillRunnerScreen> {
             _replaceWithSummary(next, null);
           }
         });
+        // Finishing stops the workout timers before asynchronous cleanup ends.
+        // A post-frame callback alone does not request the frame it needs.
+        WidgetsBinding.instance.ensureVisualUpdate();
       }
     });
 
