@@ -1,5 +1,8 @@
 # App Check rollout
 
+> Run Firebase commands from `backend/`; `functions/` paths below are relative
+> to `backend/`. Run Flutter commands from `frontend/`.
+
 App Check is initialized in the Flutter app and every callable rejects missing
 or invalid App Check tokens. `ENFORCE_APP_CHECK` defaults to `true`, and the
 checked-in `functions/.env.snap-and-go-prod` configuration also sets it to

@@ -1,0 +1,31 @@
+{
+  "name": "snap-and-go-functions",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "check": "node --check index.js && node --check subscriptions.js && node --check social.js && node --check team.js && node --check badges.js && node --check social_helpers.js && node --check app_check.js && node scripts/verify_app_check_config.js",
+    "test": "node --test test/social_helpers.test.js test/subscriptions.test.js test/production_config.test.js test/badges.test.js",
+    "test:badges": "firebase emulators:exec --config ../firebase.json --project demo-snap-and-go --only firestore \"node --test test/badges.integration.test.js\"",
+    "test:rules": "firebase emulators:exec --config ../firebase.json --project demo-snap-and-go --only firestore \"node --test test/firestore.rules.test.js\"",
+    "test:account": "firebase emulators:exec --config ../firebase.json --project demo-snap-and-go --only auth,firestore,functions,storage \"node --test test/account_data.integration.test.js\"",
+    "test:team": "firebase emulators:exec --config ../firebase.json --project demo-snap-and-go --only auth,firestore,functions,storage \"node --test test/team.integration.test.js\"",
+    "test:integration": "npm run test:rules && npm run test:badges && npm run test:account && npm run test:team",
+    "serve": "firebase emulators:start --config ../firebase.json --only auth,firestore,functions,storage"
+  },
+  "dependencies": {
+    "@apple/app-store-server-library": "^3.1.0",
+    "firebase-admin": "^14.5.0",
+    "firebase-functions": "^7.3.2",
+    "google-auth-library": "^10.9.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.1",
+    "firebase": "^12.17.1"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
+  }
+}

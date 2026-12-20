@@ -1,5 +1,8 @@
 # Voice pack workflow
 
+> Run app commands from `frontend/`. App file paths below are relative to
+> `frontend/`; shared documentation remains in the repository-root `docs/`.
+
 Voice packs are discovered automatically from
 `assets/audio/voice_packs/*_manifest.json`. Adding a correctly formatted pack
 to that directory makes its language and voice appear in **Setup > Audio**.

@@ -1,0 +1,1183 @@
+{
+  "badges": [
+    {
+      "id": "streak_first_snap",
+      "title": "First Snap",
+      "tier": "Bronze",
+      "source": "First Snap Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/streak_first_snap.webp"
+    },
+    {
+      "id": "streak_back_tomorrow",
+      "title": "Back Tomorrow",
+      "tier": "Bronze",
+      "source": "Back Tomorrow.png",
+      "sourceTier": null,
+      "asset": "assets/images/badges/streak_back_tomorrow.webp"
+    },
+    {
+      "id": "streak_three_day_scrapper",
+      "title": "3-Day Scrapper",
+      "tier": "Silver",
+      "source": "3-Day Scrapper.png",
+      "sourceTier": null,
+      "asset": "assets/images/badges/streak_three_day_scrapper.webp"
+    },
+    {
+      "id": "streak_one_week_warrior",
+      "title": "One Week Warrior",
+      "tier": "Gold",
+      "source": "One Week Warrior Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/streak_one_week_warrior.webp"
+    },
+    {
+      "id": "streak_two_week_grind",
+      "title": "Two Week Grind",
+      "tier": "Platinum",
+      "source": "Two Week Grind Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/streak_two_week_grind.webp"
+    },
+    {
+      "id": "streak_built_different",
+      "title": "Built Different",
+      "tier": "Black Belt",
+      "source": "Built Different Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/streak_built_different.webp"
+    },
+    {
+      "id": "streak_season_discipline",
+      "title": "Season Discipline",
+      "tier": "Black Belt",
+      "source": "Season Discipline Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/streak_season_discipline.webp"
+    },
+    {
+      "id": "streak_no_days_off",
+      "title": "No Days Off",
+      "tier": "Legend",
+      "source": "No Days Off Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/streak_no_days_off.webp"
+    },
+    {
+      "id": "shot_25",
+      "title": "Shot Starter",
+      "tier": "Bronze",
+      "source": "Shot Starter Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/shot_25.webp"
+    },
+    {
+      "id": "shot_100",
+      "title": "Shot Hunter",
+      "tier": "Silver",
+      "source": "Shot Hunter Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/shot_100.webp"
+    },
+    {
+      "id": "shot_250",
+      "title": "Leg Attack Artist",
+      "tier": "Gold",
+      "source": "Leg Attack Artist Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/shot_250.webp"
+    },
+    {
+      "id": "shot_500",
+      "title": "Chain Shooter",
+      "tier": "Platinum",
+      "source": "Chain Shooter Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/shot_500.webp"
+    },
+    {
+      "id": "shot_1000",
+      "title": "1,000 Shot Club",
+      "tier": "Black Belt",
+      "source": "1,000 Shot Club.png",
+      "sourceTier": null,
+      "asset": "assets/images/badges/shot_1000.webp"
+    },
+    {
+      "id": "shot_5000",
+      "title": "Shot Machine",
+      "tier": "Legend",
+      "source": "Shot Machine legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/shot_5000.webp"
+    },
+    {
+      "id": "sprawl_25",
+      "title": "Sprawl Starter",
+      "tier": "Bronze",
+      "source": "Sprawl Starter Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/sprawl_25.webp"
+    },
+    {
+      "id": "sprawl_100",
+      "title": "Sprawl Scrapper",
+      "tier": "Silver",
+      "source": "Sprawl Scrapper silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/sprawl_100.webp"
+    },
+    {
+      "id": "sprawl_250",
+      "title": "Heavy Hips",
+      "tier": "Gold",
+      "source": "Heavy Hips gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/sprawl_250.webp"
+    },
+    {
+      "id": "sprawl_500",
+      "title": "Brick Wall",
+      "tier": "Platinum",
+      "source": "Brick Wall platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/sprawl_500.webp"
+    },
+    {
+      "id": "sprawl_1000",
+      "title": "1,000 Sprawl Club",
+      "tier": "Black Belt",
+      "source": "1,000 Sprawl Club black belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/sprawl_1000.webp"
+    },
+    {
+      "id": "sprawl_5000",
+      "title": "No Easy Takedowns",
+      "tier": "Legend",
+      "source": "No Easy Takedowns Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/sprawl_5000.webp"
+    },
+    {
+      "id": "stance_5m",
+      "title": "Stance Rookie",
+      "tier": "Bronze",
+      "source": "Stance Rookie Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/stance_5m.webp"
+    },
+    {
+      "id": "stance_15m",
+      "title": "Stance Builder",
+      "tier": "Silver",
+      "source": "Stance Builder Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/stance_15m.webp"
+    },
+    {
+      "id": "stance_30m",
+      "title": "Stance Warrior",
+      "tier": "Gold",
+      "source": "Stance Warrior Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/stance_30m.webp"
+    },
+    {
+      "id": "stance_60m",
+      "title": "Iron Stance",
+      "tier": "Platinum",
+      "source": "Iron Stance Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/stance_60m.webp"
+    },
+    {
+      "id": "stance_180m",
+      "title": "Stance Monster",
+      "tier": "Black Belt",
+      "source": "Stance Monster Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/stance_180m.webp"
+    },
+    {
+      "id": "stance_500m",
+      "title": "Unbreakable Base",
+      "tier": "Legend",
+      "source": "Unbreakable Base Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/stance_500m.webp"
+    },
+    {
+      "id": "stance_60_survivor",
+      "title": "60-Second Stance Survivor",
+      "tier": "Gold",
+      "source": "60-Second Stance Survivor Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/stance_60_survivor.webp"
+    },
+    {
+      "id": "stance_deep_water",
+      "title": "Deep Water Stance",
+      "tier": "Platinum",
+      "source": "Deep Water Stance Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/stance_deep_water.webp"
+    },
+    {
+      "id": "fake_25",
+      "title": "Fake Starter",
+      "tier": "Bronze",
+      "source": "Fake Starter Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/fake_25.webp"
+    },
+    {
+      "id": "fake_100",
+      "title": "Motion Seller",
+      "tier": "Silver",
+      "source": "Motion Seller Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/fake_100.webp"
+    },
+    {
+      "id": "fake_250",
+      "title": "Set-Up Artist",
+      "tier": "Gold",
+      "source": "Set-Up Artist Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/fake_250.webp"
+    },
+    {
+      "id": "fake_500",
+      "title": "Got Him Moving",
+      "tier": "Platinum",
+      "source": "Got Him Moving Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/fake_500.webp"
+    },
+    {
+      "id": "fake_1000",
+      "title": "1,000 Fake Club",
+      "tier": "Black Belt",
+      "source": "1,000 Fake Club Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/fake_1000.webp"
+    },
+    {
+      "id": "fake_5000",
+      "title": "Master of Misdirection",
+      "tier": "Legend",
+      "source": "Master of Misdirection Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/fake_5000.webp"
+    },
+    {
+      "id": "down_block_25",
+      "title": "Down Block Rookie",
+      "tier": "Bronze",
+      "source": "Down Block Rookie Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/down_block_25.webp"
+    },
+    {
+      "id": "down_block_100",
+      "title": "Defense Ready",
+      "tier": "Silver",
+      "source": "Defense Ready Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/down_block_100.webp"
+    },
+    {
+      "id": "down_block_250",
+      "title": "Stuffed Shot",
+      "tier": "Gold",
+      "source": "Stuffed Shot Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/down_block_250.webp"
+    },
+    {
+      "id": "down_block_500",
+      "title": "Wall Builder",
+      "tier": "Platinum",
+      "source": "Wall Builder Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/down_block_500.webp"
+    },
+    {
+      "id": "down_block_1000",
+      "title": "1,000 Down Block Club",
+      "tier": "Black Belt",
+      "source": "1,000 Down Block Club Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/down_block_1000.webp"
+    },
+    {
+      "id": "down_block_5000",
+      "title": "Nothing Gets Through",
+      "tier": "Legend",
+      "source": "Nothing Gets Through Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/down_block_5000.webp"
+    },
+    {
+      "id": "circle_25",
+      "title": "Circle Starter",
+      "tier": "Bronze",
+      "source": "Circle Starter Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/circle_25.webp"
+    },
+    {
+      "id": "circle_100",
+      "title": "Angle Finder",
+      "tier": "Silver",
+      "source": "Angle Finder Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/circle_100.webp"
+    },
+    {
+      "id": "circle_250",
+      "title": "Mat Mover",
+      "tier": "Gold",
+      "source": "Mat Mover Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/circle_250.webp"
+    },
+    {
+      "id": "circle_500",
+      "title": "Cut the Corner",
+      "tier": "Platinum",
+      "source": "Cut the Corner Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/circle_500.webp"
+    },
+    {
+      "id": "circle_1000",
+      "title": "Circle Master",
+      "tier": "Black Belt",
+      "source": "Circle Master Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/circle_1000.webp"
+    },
+    {
+      "id": "circle_5000",
+      "title": "Ghost Stepper",
+      "tier": "Legend",
+      "source": "Ghost Stepper Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/circle_5000.webp"
+    },
+    {
+      "id": "snap_down_25",
+      "title": "Snap Starter",
+      "tier": "Bronze",
+      "source": "Snap Starter Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/snap_down_25.webp"
+    },
+    {
+      "id": "snap_down_100",
+      "title": "Head Heavy",
+      "tier": "Silver",
+      "source": "Head Heavy Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/snap_down_100.webp"
+    },
+    {
+      "id": "snap_down_250",
+      "title": "Front Headlock Finder",
+      "tier": "Gold",
+      "source": "Front Headlock Finder Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/snap_down_250.webp"
+    },
+    {
+      "id": "snap_down_500",
+      "title": "Collar Tie Crusher",
+      "tier": "Platinum",
+      "source": "Collar Tie Crusher Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/snap_down_500.webp"
+    },
+    {
+      "id": "snap_down_1000",
+      "title": "1,000 Snap Down Club",
+      "tier": "Black Belt",
+      "source": "1,000 Snap Down Club Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/snap_down_1000.webp"
+    },
+    {
+      "id": "snap_down_5000",
+      "title": "Heavy Hands Legend",
+      "tier": "Legend",
+      "source": "Heavy Hands Legend Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/snap_down_5000.webp"
+    },
+    {
+      "id": "hand_fight_5m",
+      "title": "Handfight Rookie",
+      "tier": "Bronze",
+      "source": "Handfight Rookie Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/hand_fight_5m.webp"
+    },
+    {
+      "id": "hand_fight_15m",
+      "title": "Handfight Tough",
+      "tier": "Silver",
+      "source": "Handfight Tough Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/hand_fight_15m.webp"
+    },
+    {
+      "id": "hand_fight_30m",
+      "title": "Grip Fighter",
+      "tier": "Gold",
+      "source": "Grip Fighter Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/hand_fight_30m.webp"
+    },
+    {
+      "id": "hand_fight_60m",
+      "title": "Heavy Hands",
+      "tier": "Platinum",
+      "source": "Heavy Hands Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/hand_fight_60m.webp"
+    },
+    {
+      "id": "hand_fight_180m",
+      "title": "Club & Control",
+      "tier": "Black Belt",
+      "source": "Club & Control Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/hand_fight_180m.webp"
+    },
+    {
+      "id": "hand_fight_500m",
+      "title": "Handfight Menace",
+      "tier": "Legend",
+      "source": "Handfight Menace Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/hand_fight_500m.webp"
+    },
+    {
+      "id": "hand_fight_60_survivor",
+      "title": "60-Second Handfight Survivor",
+      "tier": "Gold",
+      "source": "60-Second Handfight Survivor Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/hand_fight_60_survivor.webp"
+    },
+    {
+      "id": "level_change_25",
+      "title": "Level Change Rookie",
+      "tier": "Bronze",
+      "source": "Level Change Rookie Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/level_change_25.webp"
+    },
+    {
+      "id": "level_change_100",
+      "title": "Drop Stepper",
+      "tier": "Silver",
+      "source": "Drop Stepper Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/level_change_100.webp"
+    },
+    {
+      "id": "level_change_250",
+      "title": "Motion to Attack",
+      "tier": "Gold",
+      "source": "Motion to Attack Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/level_change_250.webp"
+    },
+    {
+      "id": "level_change_500",
+      "title": "Under the Hands",
+      "tier": "Platinum",
+      "source": "Under the Hands Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/level_change_500.webp"
+    },
+    {
+      "id": "level_change_1000",
+      "title": "1,000 Level Change Club",
+      "tier": "Black Belt",
+      "source": "1,000 Level Change Club Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/level_change_1000.webp"
+    },
+    {
+      "id": "level_change_5000",
+      "title": "Untouchable Entry",
+      "tier": "Legend",
+      "source": "Untouchable Entry Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/level_change_5000.webp"
+    },
+    {
+      "id": "high_knees_5m",
+      "title": "High Knees Rookie",
+      "tier": "Bronze",
+      "source": "High Knees Rookie Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/high_knees_5m.webp"
+    },
+    {
+      "id": "high_knees_15m",
+      "title": "Warmup Warrior",
+      "tier": "Silver",
+      "source": "Warmup Warrior Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/high_knees_15m.webp"
+    },
+    {
+      "id": "high_knees_60m",
+      "title": "Third Period Legs",
+      "tier": "Platinum",
+      "source": "Third Period Legs Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/high_knees_60m.webp"
+    },
+    {
+      "id": "high_knees_180m",
+      "title": "Conditioning Monster",
+      "tier": "Black Belt",
+      "source": "Conditioning Monster Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/high_knees_180m.webp"
+    },
+    {
+      "id": "high_knees_500m",
+      "title": "Endless Engine",
+      "tier": "Legend",
+      "source": "Endless Engine Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/high_knees_500m.webp"
+    },
+    {
+      "id": "high_knees_60_burner",
+      "title": "60-Second Burner",
+      "tier": "Gold",
+      "source": "60-Second Burner Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/high_knees_60_burner.webp"
+    },
+    {
+      "id": "foot_fire_5m",
+      "title": "Foot Fire Rookie",
+      "tier": "Bronze",
+      "source": "Foot Fire Rookie Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/foot_fire_5m.webp"
+    },
+    {
+      "id": "foot_fire_15m",
+      "title": "Fast Feet",
+      "tier": "Silver",
+      "source": "Fast Feet Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/foot_fire_15m.webp"
+    },
+    {
+      "id": "foot_fire_30m",
+      "title": "Light on the Mat",
+      "tier": "Gold",
+      "source": "Light on the Mat Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/foot_fire_30m.webp"
+    },
+    {
+      "id": "foot_fire_60m",
+      "title": "Feet Don't Stop",
+      "tier": "Platinum",
+      "source": "Feet Don't Stop Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/foot_fire_60m.webp"
+    },
+    {
+      "id": "foot_fire_180m",
+      "title": "Lightning Legs",
+      "tier": "Black Belt",
+      "source": "Lightning Legs Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/foot_fire_180m.webp"
+    },
+    {
+      "id": "foot_fire_500m",
+      "title": "Mat Lightning",
+      "tier": "Legend",
+      "source": "Mat Lightning Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/foot_fire_500m.webp"
+    },
+    {
+      "id": "foot_fire_60_firestorm",
+      "title": "60-Second Firestorm",
+      "tier": "Gold",
+      "source": "60-Second Firestorm Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/foot_fire_60_firestorm.webp"
+    },
+    {
+      "id": "grind_first_drill",
+      "title": "First Drill",
+      "tier": "Bronze",
+      "source": "First Drill Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/grind_first_drill.webp"
+    },
+    {
+      "id": "grind_ten_toes_down",
+      "title": "Ten Toes Down",
+      "tier": "Bronze",
+      "source": "Ten Toes Down Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/grind_ten_toes_down.webp"
+    },
+    {
+      "id": "grind_mat_rat",
+      "title": "Mat Rat",
+      "tier": "Silver",
+      "source": "Mat Rat Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/grind_mat_rat.webp"
+    },
+    {
+      "id": "grind_practice_room_regular",
+      "title": "Practice Room Regular",
+      "tier": "Gold",
+      "source": "Practice  Room Regular Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/grind_practice_room_regular.webp"
+    },
+    {
+      "id": "grind_basement_grinder",
+      "title": "Basement Grinder",
+      "tier": "Platinum",
+      "source": "Basement Grinder Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/grind_basement_grinder.webp"
+    },
+    {
+      "id": "grind_everyday_wrestler",
+      "title": "Everyday Wrestler",
+      "tier": "Black Belt",
+      "source": "Everyday Wrestler Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/grind_everyday_wrestler.webp"
+    },
+    {
+      "id": "grind_legendary_worker",
+      "title": "Legendary Worker",
+      "tier": "Legend",
+      "source": "Legendary Worker Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/grind_legendary_worker.webp"
+    },
+    {
+      "id": "grind_first_minute",
+      "title": "First Minute",
+      "tier": "Bronze",
+      "source": "First Minute Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/grind_first_minute.webp"
+    },
+    {
+      "id": "grind_one_hour_worker",
+      "title": "One-Hour Worker",
+      "tier": "Silver",
+      "source": "One-Hour Worker Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/grind_one_hour_worker.webp"
+    },
+    {
+      "id": "grind_five_hour_grinder",
+      "title": "Five-Hour Grinder",
+      "tier": "Gold",
+      "source": "Five-Hour Grinder Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/grind_five_hour_grinder.webp"
+    },
+    {
+      "id": "grind_ten_hour_tough_guy",
+      "title": "Ten-Hour Tough Guy",
+      "tier": "Platinum",
+      "source": "Ten-Hour Tough Guy Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/grind_ten_hour_tough_guy.webp"
+    },
+    {
+      "id": "grind_hundred_hour_legend",
+      "title": "Hundred-Hour Legend",
+      "tier": "Legend",
+      "source": "Hundred-Hour Legend Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/grind_hundred_hour_legend.webp"
+    },
+    {
+      "id": "difficulty_turn_it_up",
+      "title": "Turn It Up",
+      "tier": "Bronze",
+      "source": "Turn It Up Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/difficulty_turn_it_up.webp"
+    },
+    {
+      "id": "difficulty_no_breather",
+      "title": "No Breather",
+      "tier": "Silver",
+      "source": "No Breather Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/difficulty_no_breather.webp"
+    },
+    {
+      "id": "difficulty_chaos_drill",
+      "title": "Chaos Drill",
+      "tier": "Gold",
+      "source": "Chaos Drill Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/difficulty_chaos_drill.webp"
+    },
+    {
+      "id": "difficulty_hard_mode_habit",
+      "title": "Hard Mode Habit",
+      "tier": "Platinum",
+      "source": "Hard Mode Habit Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/difficulty_hard_mode_habit.webp"
+    },
+    {
+      "id": "difficulty_built_for_overtime",
+      "title": "Built for Overtime",
+      "tier": "Black Belt",
+      "source": "Built for Overtime Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/difficulty_built_for_overtime.webp"
+    },
+    {
+      "id": "overtime_bonus",
+      "title": "Overtime Bonus",
+      "tier": "Bronze",
+      "source": "Overtime Bonus Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/overtime_bonus.webp"
+    },
+    {
+      "id": "overtime_sudden_victory_badge",
+      "title": "Sudden Victory Badge",
+      "tier": "Silver",
+      "source": "Sudden Victory Badge Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/overtime_sudden_victory_badge.webp"
+    },
+    {
+      "id": "overtime_refused_to_quit",
+      "title": "Refused to Quit",
+      "tier": "Gold",
+      "source": "Refused to Quit Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/overtime_refused_to_quit.webp"
+    },
+    {
+      "id": "overtime_state_finals_gas_tank",
+      "title": "State Finals Gas Tank",
+      "tier": "Black Belt",
+      "source": "State Finals Gas Tank Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/overtime_state_finals_gas_tank.webp"
+    },
+    {
+      "id": "overtime_one_more_period",
+      "title": "One More Period",
+      "tier": "Platinum",
+      "source": "One More Period Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/overtime_one_more_period.webp"
+    },
+    {
+      "id": "combo_complete_wrestler",
+      "title": "Complete Wrestler",
+      "tier": "Gold",
+      "source": "Complete Wrestler Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/combo_complete_wrestler.webp"
+    },
+    {
+      "id": "combo_offense_defense",
+      "title": "Offense + Defense",
+      "tier": "Gold",
+      "source": "Offense + Defense Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/combo_offense_defense.webp"
+    },
+    {
+      "id": "combo_motion_creates_attacks",
+      "title": "Motion Creates Attacks",
+      "tier": "Gold",
+      "source": "Motion Creates Attacks Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/combo_motion_creates_attacks.webp"
+    },
+    {
+      "id": "combo_defense_first",
+      "title": "Defense First",
+      "tier": "Gold",
+      "source": "Defense First Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/combo_defense_first.webp"
+    },
+    {
+      "id": "combo_heavy_hands_session",
+      "title": "Heavy Hands Session",
+      "tier": "Gold",
+      "source": "Heavy Hands Session Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/combo_heavy_hands_session.webp"
+    },
+    {
+      "id": "season_preseason_started",
+      "title": "Preseason Started",
+      "tier": "Bronze",
+      "source": "Preseason Started Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/season_preseason_started.webp"
+    },
+    {
+      "id": "season_on_the_clock",
+      "title": "On the Clock",
+      "tier": "Silver",
+      "source": "On the Clock Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/season_on_the_clock.webp"
+    },
+    {
+      "id": "season_on_pace",
+      "title": "On Pace",
+      "tier": "Gold",
+      "source": "On Pace Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/season_on_pace.webp"
+    },
+    {
+      "id": "season_ahead_of_pace",
+      "title": "Ahead of Pace",
+      "tier": "Platinum",
+      "source": "Ahead of Pace Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/season_ahead_of_pace.webp"
+    },
+    {
+      "id": "season_final_week_grinder",
+      "title": "Final Week Grinder",
+      "tier": "Black Belt",
+      "source": "Final Week Grinder Black Belt.png",
+      "sourceTier": "Black Belt",
+      "asset": "assets/images/badges/season_final_week_grinder.webp"
+    },
+    {
+      "id": "season_state_ready",
+      "title": "State Ready",
+      "tier": "Legend",
+      "source": "State Ready Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/season_state_ready.webp"
+    },
+    {
+      "id": "social_first_share",
+      "title": "Pass the Torch",
+      "tier": "Bronze",
+      "source": "Pass the Torch Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/social_first_share.webp"
+    },
+    {
+      "id": "social_first_relay",
+      "title": "Relay Started",
+      "tier": "Bronze",
+      "source": "Relay Started Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/social_first_relay.webp"
+    },
+    {
+      "id": "social_relay_3",
+      "title": "Three-Day Relay",
+      "tier": "Silver",
+      "source": "Three-Day Relay Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/social_relay_3.webp"
+    },
+    {
+      "id": "social_relay_7",
+      "title": "Torch Bearer",
+      "tier": "Gold",
+      "source": "Torch Bearer Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/social_relay_7.webp"
+    },
+    {
+      "id": "social_friend_finisher",
+      "title": "Answered the Call",
+      "tier": "Bronze",
+      "source": "Answered the Call Bronze.png",
+      "sourceTier": "Bronze",
+      "asset": "assets/images/badges/social_friend_finisher.webp"
+    },
+    {
+      "id": "social_friend_streak_3",
+      "title": "Team Workout Three",
+      "tier": "Silver",
+      "source": "Team Workout Three Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/social_friend_streak_3.webp"
+    },
+    {
+      "id": "social_friend_streak_7",
+      "title": "Never Leave Them Hanging",
+      "tier": "Gold",
+      "source": "Never Leave Them Hanging Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/social_friend_streak_7.webp"
+    },
+    {
+      "id": "social_partner_2",
+      "title": "Tag Team",
+      "tier": "Silver",
+      "source": "Tag Team Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/social_partner_2.webp"
+    },
+    {
+      "id": "social_partner_5",
+      "title": "Iron Sharpens Iron",
+      "tier": "Platinum",
+      "source": "Iron Sharpens Iron Platinum.png",
+      "sourceTier": "Platinum",
+      "asset": "assets/images/badges/social_partner_5.webp"
+    },
+    {
+      "id": "social_crew_1",
+      "title": "Crew Assembled",
+      "tier": "Silver",
+      "source": "Crew Assembled Silver.png",
+      "sourceTier": "Silver",
+      "asset": "assets/images/badges/social_crew_1.webp"
+    },
+    {
+      "id": "social_crew_3",
+      "title": "Crew on a Roll",
+      "tier": "Gold",
+      "source": "Crew on a Roll Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/social_crew_3.webp"
+    },
+    {
+      "id": "social_century",
+      "title": "Social Century",
+      "tier": "Gold",
+      "source": "Social Century Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/social_century.webp"
+    },
+    {
+      "id": "secret_still_showed_up",
+      "title": "Still Showed Up",
+      "tier": "Legend",
+      "source": "Still Showed Up Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/secret_still_showed_up.webp"
+    },
+    {
+      "id": "secret_comeback_kid",
+      "title": "Comeback Kid",
+      "tier": "Legend",
+      "source": "Comeback Kid Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/secret_comeback_kid.webp"
+    },
+    {
+      "id": "secret_couldve_quit",
+      "title": "Could've Quit",
+      "tier": "Legend",
+      "source": "Could've Quit Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/secret_couldve_quit.webp"
+    },
+    {
+      "id": "secret_no_pause_monster",
+      "title": "No Pause Monster",
+      "tier": "Legend",
+      "source": "No Pause Monster Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/secret_no_pause_monster.webp"
+    },
+    {
+      "id": "secret_just_one_more",
+      "title": "Just One More",
+      "tier": "Legend",
+      "source": "Just One More Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/secret_just_one_more.webp"
+    },
+    {
+      "id": "secret_double_session",
+      "title": "Double Session",
+      "tier": "Legend",
+      "source": "Double Session Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/secret_double_session.webp"
+    },
+    {
+      "id": "secret_triple_threat",
+      "title": "Triple Threat",
+      "tier": "Legend",
+      "source": "Triple Threat Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/secret_triple_threat.webp"
+    },
+    {
+      "id": "secret_the_hard_way",
+      "title": "The Hard Way",
+      "tier": "Legend",
+      "source": "The Hard Way Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/secret_the_hard_way.webp"
+    },
+    {
+      "id": "secret_short_but_sharp",
+      "title": "Short but Sharp",
+      "tier": "Legend",
+      "source": "Short but Sharp Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/secret_short_but_sharp.webp"
+    },
+    {
+      "id": "secret_empty_the_tank",
+      "title": "Empty the Tank",
+      "tier": "Legend",
+      "source": "Empty the Tank Legend.png",
+      "sourceTier": "Legend",
+      "asset": "assets/images/badges/secret_empty_the_tank.webp"
+    },
+    {
+      "id": "premium_custom_coach",
+      "title": "Custom Coach",
+      "tier": "Gold",
+      "source": "Custom Coach Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/premium_custom_coach.webp"
+    },
+    {
+      "id": "premium_voice_of_the_room",
+      "title": "Voice of the Room",
+      "tier": "Gold",
+      "source": "Voice of the Room Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/premium_voice_of_the_room.webp"
+    },
+    {
+      "id": "premium_built_my_drill",
+      "title": "Built My Drill",
+      "tier": "Gold",
+      "source": "Built My Drill Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/premium_built_my_drill.webp"
+    },
+    {
+      "id": "premium_my_own_coach",
+      "title": "My Own Coach",
+      "tier": "Gold",
+      "source": "My Own Coach Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/premium_my_own_coach.webp"
+    },
+    {
+      "id": "premium_no_watermark_club",
+      "title": "No Watermark Club",
+      "tier": "Gold",
+      "source": "No Watermark Club Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/premium_no_watermark_club.webp"
+    },
+    {
+      "id": "premium_season_pass_activated",
+      "title": "Season Pass Activated",
+      "tier": "Gold",
+      "source": "Season Pass Activated Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/premium_season_pass_activated.webp"
+    },
+    {
+      "id": "premium_tournament_prep_mode",
+      "title": "Tournament Prep Mode",
+      "tier": "Gold",
+      "source": "Tournament Prep Mode Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/premium_tournament_prep_mode.webp"
+    },
+    {
+      "id": "premium_full_season_grinder",
+      "title": "Full Season Grinder",
+      "tier": "Gold",
+      "source": "Full Season Grinder Gold.png",
+      "sourceTier": "Gold",
+      "asset": "assets/images/badges/premium_full_season_grinder.webp"
+    }
+  ],
+  "missing": [
+    {
+      "id": "high_knees_30m",
+      "title": "Gas Tank Builder",
+      "tier": "Gold"
+    },
+    {
+      "id": "calories_first_flame",
+      "title": "First Flame",
+      "tier": "Bronze"
+    },
+    {
+      "id": "calories_heat_check",
+      "title": "Heat Check",
+      "tier": "Silver"
+    },
+    {
+      "id": "calories_one_k_club",
+      "title": "1K Calorie Club",
+      "tier": "Gold"
+    },
+    {
+      "id": "calories_mat_melter",
+      "title": "Mat Melter",
+      "tier": "Platinum"
+    },
+    {
+      "id": "calories_burning_season",
+      "title": "Burning Season",
+      "tier": "Black Belt"
+    },
+    {
+      "id": "calories_inferno",
+      "title": "Inferno",
+      "tier": "Legend"
+    },
+    {
+      "id": "combo_gas_tank_session",
+      "title": "Gas Tank Session",
+      "tier": "Gold"
+    }
+  ],
+  "unusedSourceFiles": [
+    "1,000 Shot Club - Copy.png",
+    "1,000 Snap Down Club Black Belt - Copy.png",
+    "60-Second Burner Gold - Copy.png",
+    "No Days Off.png",
+    "Practice Room Regular Gold.png",
+    "Season Discipline.png",
+    "Shot Starter.png"
+  ]
+}
