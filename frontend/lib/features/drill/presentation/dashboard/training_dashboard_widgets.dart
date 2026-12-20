@@ -1462,6 +1462,7 @@ class _MoveProgressRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = metric.colorFor(context);
     final pct = metric.target == 0
         ? 0.0
         : (metric.current / metric.target).clamp(0.0, 1.0).toDouble();
@@ -1475,10 +1476,10 @@ class _MoveProgressRow extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: metric.color.withValues(alpha: 0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(metric.icon, color: metric.color, size: 20),
+            child: Icon(metric.icon, color: color, size: 20),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1500,7 +1501,7 @@ class _MoveProgressRow extends StatelessWidget {
                     Text(
                       '${(pct * 100).round()}%',
                       style: TextStyle(
-                        color: metric.color,
+                        color: color,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -1510,8 +1511,8 @@ class _MoveProgressRow extends StatelessWidget {
                 WorkoutProgressBar(
                   value: pct,
                   minHeight: 7,
-                  color: metric.color,
-                  backgroundColor: metric.color.withValues(alpha: 0.12),
+                  color: color,
+                  backgroundColor: color.withValues(alpha: 0.12),
                   animationDelay: animationDelay,
                 ),
                 const SizedBox(height: 5),
@@ -3106,25 +3107,26 @@ class _ProgressChaseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = metric.colorFor(context);
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final rawPct = metric.target == 0
         ? 0.0
         : (metric.current / metric.target).clamp(0.0, 1.0).toDouble();
-    final visualPct = rawPct >= 1.0 ? 1.0 : 0.15 + (rawPct * 0.85);
+    final visualPct = rawPct >= 1.0 ? 1.0 : 0.03 + (rawPct * 0.97);
     final remaining = math.max(0, metric.target - metric.current);
     final isComplete = rawPct >= 1.0;
 
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: metric.color.withValues(alpha: 0.055),
+        color: color.withValues(alpha: 0.055),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: metric.color.withValues(alpha: isComplete ? 0.48 : 0.2),
+          color: color.withValues(alpha: isComplete ? 0.48 : 0.2),
         ),
         boxShadow: [
           BoxShadow(
-            color: metric.color.withValues(alpha: isComplete ? 0.18 : 0.08),
+            color: color.withValues(alpha: isComplete ? 0.18 : 0.08),
             blurRadius: isComplete ? 18 : 10,
             offset: const Offset(0, 6),
           ),
@@ -3139,10 +3141,10 @@ class _ProgressChaseCard extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: metric.color.withValues(alpha: 0.12),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(metric.icon, color: metric.color, size: 18),
+                child: Icon(metric.icon, color: color, size: 18),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -3161,7 +3163,7 @@ class _ProgressChaseCard extends StatelessWidget {
           Expanded(
             child: Center(
               child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: 0.15, end: visualPct),
+                tween: Tween<double>(begin: 0.03, end: visualPct),
                 duration: disableAnimations
                     ? Duration.zero
                     : const Duration(milliseconds: 760),
@@ -3170,7 +3172,7 @@ class _ProgressChaseCard extends StatelessWidget {
                   return _ChaseRing(
                     progress: value,
                     rawProgress: rawPct,
-                    color: metric.color,
+                    color: color,
                     icon: metric.icon,
                     isComplete: isComplete,
                   );
@@ -3199,7 +3201,7 @@ class _ProgressChaseCard extends StatelessWidget {
                       args: [_formatNumber(remaining), metric.unitSuffix]),
               maxLines: 1,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: metric.color,
+                    color: color,
                     fontWeight: FontWeight.w900,
                   ),
             ),
@@ -3237,6 +3239,10 @@ class _ChaseRing extends StatelessWidget {
               painter: _ChaseRingPainter(
                 progress: progress,
                 color: color,
+                trackColor: color.withValues(
+                    alpha: Theme.of(context).brightness == Brightness.dark
+                        ? 0.4
+                        : 0.13),
                 isComplete: isComplete,
               ),
             ),
@@ -3286,11 +3292,13 @@ class _ChaseRing extends StatelessWidget {
 class _ChaseRingPainter extends CustomPainter {
   final double progress;
   final Color color;
+  final Color trackColor;
   final bool isComplete;
 
   const _ChaseRingPainter({
     required this.progress,
     required this.color,
+    required this.trackColor,
     required this.isComplete,
   });
 
@@ -3306,15 +3314,19 @@ class _ChaseRingPainter extends CustomPainter {
     final sweep = trackSweep * progress.clamp(0.0, 1.0);
 
     final trackPaint = Paint()
-      ..color = color.withValues(alpha: 0.13)
+      ..color = trackColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
+    // A tiny starter arc should not look larger because of round caps and
+    // the endpoint marker. Keep those embellishments for longer arcs.
+    final smallArc = progress <= 0.05;
+    final progressCap = smallArc ? StrokeCap.butt : StrokeCap.round;
     final glowPaint = Paint()
       ..color = color.withValues(alpha: isComplete ? 0.32 : 0.18)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth + 7
-      ..strokeCap = StrokeCap.round
+      ..strokeCap = progressCap
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
     final progressPaint = Paint()
       ..shader = SweepGradient(
@@ -3330,11 +3342,13 @@ class _ChaseRingPainter extends CustomPainter {
       ).createShader(rect)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
+      ..strokeCap = progressCap;
 
     canvas.drawArc(rect, startAngle, trackSweep, false, trackPaint);
     canvas.drawArc(rect, startAngle, sweep, false, glowPaint);
     canvas.drawArc(rect, startAngle, sweep, false, progressPaint);
+
+    if (smallArc) return;
 
     final endAngle = startAngle + sweep;
     final radius = rect.width / 2;
@@ -3351,6 +3365,7 @@ class _ChaseRingPainter extends CustomPainter {
   bool shouldRepaint(covariant _ChaseRingPainter oldDelegate) {
     return oldDelegate.progress != progress ||
         oldDelegate.color != color ||
+        oldDelegate.trackColor != trackColor ||
         oldDelegate.isComplete != isComplete;
   }
 }
@@ -3371,6 +3386,14 @@ class _ProgressMetric {
     required this.color,
     this.unitSuffix = '',
   });
+
+  Color colorFor(BuildContext context) {
+    if (Theme.of(context).brightness == Brightness.dark &&
+        color == AppBrandColors.black) {
+      return const Color(0xFFE2E8F0);
+    }
+    return color;
+  }
 }
 
 List<_ProgressMetric> _masteryMetrics(
