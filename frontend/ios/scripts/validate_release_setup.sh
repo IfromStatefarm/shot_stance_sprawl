@@ -2,9 +2,9 @@
 
 set -eu
 
-repo_root="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
-prod_plist="${repo_root}/firebase/environments/prod/GoogleService-Info.plist"
-signing_config="${repo_root}/ios/Flutter/Signing.xcconfig"
+frontend_root="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
+prod_plist="${frontend_root}/firebase/environments/prod/GoogleService-Info.plist"
+signing_config="${frontend_root}/ios/Flutter/Signing.xcconfig"
 plist_buddy="/usr/libexec/PlistBuddy"
 
 if [ "$(uname -s)" != "Darwin" ]; then
@@ -42,7 +42,7 @@ if [ "${team_id}" = "ABCDE12345" ]; then
   exit 1
 fi
 
-cd "${repo_root}"
+cd "${frontend_root}"
 flutter pub get
 (
   cd ios
@@ -52,7 +52,7 @@ flutter analyze
 flutter test
 flutter build ipa --release --dart-define=FIREBASE_ENV=prod
 
-archive_app="${repo_root}/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+archive_app="${frontend_root}/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
 bundled_plist="${archive_app}/GoogleService-Info.plist"
 if [ ! -d "${archive_app}" ] || [ ! -f "${bundled_plist}" ]; then
   echo "error: The archive or its bundled Firebase configuration is missing." >&2
@@ -92,6 +92,6 @@ if [ "${aps_environment}" != "production" ] || \
 fi
 
 echo "Release archive, signature, production Firebase plist, and entitlements validated."
-echo "Archive: build/ios/archive/Runner.xcarchive"
-echo "IPA: build/ios/ipa"
-echo "Upload it with Xcode Organizer or Transporter, then complete the TestFlight checks in docs/ios_release.md."
+echo "Archive (relative to frontend/): build/ios/archive/Runner.xcarchive"
+echo "IPA (relative to frontend/): build/ios/ipa"
+echo "Upload it with Xcode Organizer or Transporter, then complete the TestFlight checks in ../docs/ios_release.md."

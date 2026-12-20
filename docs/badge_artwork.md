@@ -1,5 +1,8 @@
 # Achievement artwork
 
+> Run app commands from `frontend/`. App file paths below are relative to
+> `frontend/`; shared documentation remains in the repository-root `docs/`.
+
 Artwork is bundled locally in `assets/images/badges/` and mapped to existing
 achievement IDs in `lib/features/badges/data/badge_artwork_catalog.dart`.
 The app's badge catalog remains the source of truth for names, tiers, targets,

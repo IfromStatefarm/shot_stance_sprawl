@@ -23,7 +23,7 @@ plist_buddy="/usr/libexec/PlistBuddy"
 
 if [ ! -f "${source_plist}" ]; then
   echo "error: Missing ${source_plist}." >&2
-  echo "error: Download the iOS Firebase configuration for ${expected_project_id}; see docs/ios_release.md." >&2
+  echo "error: Download the iOS Firebase configuration for ${expected_project_id}; see ../docs/ios_release.md." >&2
   exit 1
 fi
 

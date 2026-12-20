@@ -1,3 +1,4 @@
+const {resolve} = require("node:path");
 const {readFileSync} = require("node:fs");
 const {after, afterEach, before, test} = require("node:test");
 const {
@@ -21,7 +22,7 @@ const {
 } = require("firebase/firestore");
 
 const projectId = "demo-snap-and-go";
-const rules = readFileSync("../firestore.rules", "utf8");
+const rules = readFileSync(resolve(__dirname, "../../firestore.rules"), "utf8");
 let environment;
 
 before(async () => {

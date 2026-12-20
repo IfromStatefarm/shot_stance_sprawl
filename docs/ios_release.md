@@ -1,5 +1,8 @@
 # iOS release setup and validation
 
+> Run app commands from `frontend/`. App file paths below are relative to
+> `frontend/`; shared documentation remains in the repository-root `docs/`.
+
 The repository now contains the CocoaPods integration, Firebase build
 selection, Apple capabilities, and release validation script. The remaining
 inputs are intentionally not fabricated: the two Firebase plist files, an
@@ -59,7 +62,7 @@ the matching development and distribution profiles.
 ## 3. Install plugins and archive on a Mac
 
 Install the current stable Flutter SDK, Xcode command-line tools, and
-CocoaPods. From the repository root:
+CocoaPods. From the `frontend/` directory:
 
 ```sh
 flutter pub get
@@ -107,7 +110,7 @@ Before purchase testing, create the auto-renewable subscription product
 `snap_go_pro_monthly`, complete paid-app agreements/tax/banking, attach the
 subscription to the app version, and create a Sandbox Apple Account. Configure
 the App Store Server API issuer, key ID, private key, and legacy shared secret
-as Firebase Functions secrets as described in `functions/README.md`. Register
+as Firebase Functions secrets as described in [backend Functions operations](../backend/functions/README.md). Register
 `handleAppStoreSubscriptionNotification` as the App Store Server Notifications
 V2 URL for both sandbox and production. Coach Mode is granted only after the
 callable verifies the transaction and is removed when the server reports an

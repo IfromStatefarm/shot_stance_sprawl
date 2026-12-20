@@ -7,7 +7,7 @@ creator can read the access code. Workout delivery checks current team
 membership inside the same transaction that creates each share.
 
 Team photos require Firebase Storage. Enable a default Storage bucket in each
-Firebase project and deploy `storage.rules` along with `firestore.rules` and
+Firebase project and deploy `../storage.rules` along with `../firestore.rules` and
 Functions. The client and Functions must use the same project default bucket.
 The client uploads a temporary photo under `teamPhotoUploads/{uid}`; a callable
 checks it and copies it into the team photo directory. A deleted team removes
@@ -20,13 +20,20 @@ Firestore access boundary. Run `npm run test:integration` from this directory
 to execute every emulator-backed suite sequentially with isolated emulator
 state.
 
+## Local emulator configuration
+
+Copy `.secret.local.example` to the ignored `.secret.local` before running the
+Functions emulator. The example contains fake Apple store values, sufficient for
+account/team integration tests; it cannot verify a real store purchase. The demo
+project parameters are checked in at `.env.demo-snap-and-go`.
+
 ## App Check
 
 All callable functions use a shared `ENFORCE_APP_CHECK` parameter that defaults
 to `true`. Production also has an explicit checked-in value in
 `.env.snap-and-go-prod`. Run `npm run check` before deployment; the same command
 runs automatically as the Functions predeploy hook and fails if production
-enforcement is disabled or removed. See `docs/app_check_rollout.md` for the
+enforcement is disabled or removed. See [App Check rollout](../../docs/app_check_rollout.md) for the
 real-device and Firebase Console verification required before launch.
 
 ## Subscription verification

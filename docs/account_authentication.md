@@ -1,5 +1,8 @@
 # Account authentication
 
+> Run Firebase commands from `backend/`; `functions/` paths below are relative
+> to `backend/`. Run Flutter commands from `frontend/`.
+
 The workout engine remains local-first. Firebase Authentication is consulted
 only by account, team, legacy friend, and shared-workout entry points.
 When Firebase cannot initialize, the app opens in local mode and keeps workout
@@ -52,7 +55,7 @@ Before deployment,
 deploy Functions and Firestore rules using the explicit project alias.
 
 Google Play also requires a deletion path that works without the installed app.
-Publish `web/account-deletion/index.html` at
+Publish `frontend/web/account-deletion/index.html` at
 `https://keepkidswrestling.com/snap-and-go/account-deletion`; its email link lets a user
 start a verified deletion request without signing in or reinstalling Snap & Go.
 

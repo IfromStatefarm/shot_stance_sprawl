@@ -1,5 +1,8 @@
 # Android release signing
 
+> Run app commands from `frontend/`. App file paths below are relative to
+> `frontend/`; shared documentation remains in the repository-root `docs/`.
+
 Release builds use a dedicated upload key. They never fall back to the Android debug key.
 
 ## Local signing material

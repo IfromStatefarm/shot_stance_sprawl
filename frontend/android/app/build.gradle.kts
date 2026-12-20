@@ -39,7 +39,7 @@ val releaseSigningError =
     Android release signing is not configured.
     Create ${signingPropertiesFile.absolutePath} from android/signing.properties.example,
     or provide the SHOT_STANCE_SPRAWL_* signing environment variables.
-    See docs/android_release_signing.md.
+    See ../docs/android_release_signing.md.
     """.trimIndent()
 
 if (
