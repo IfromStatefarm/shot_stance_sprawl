@@ -88,6 +88,18 @@ test("export is uncapped and deletion removes every UID-bearing record", async (
     reportedUid: "third-user",
     reason: "spam",
   });
+  writer.set(db.collection("badgeAchievements").doc(account.uid), {
+    uid: account.uid,
+    unlockedBadgeIds: ["sprawl_25", "streak_first_snap"],
+  });
+  writer.set(db.collection("badgeAchievementStats").doc("sprawl_25"), {
+    badgeId: "sprawl_25",
+    earnedCount: 3,
+  });
+  writer.set(db.collection("badgeAchievementStats").doc("streak_first_snap"), {
+    badgeId: "streak_first_snap",
+    earnedCount: 5,
+  });
   await writer.close();
 
   const exported = await call("exportAccountData", account.token);
@@ -96,6 +108,10 @@ test("export is uncapped and deletion removes every UID-bearing record", async (
   assert.equal(exported.socialPartnerWeeks.length, 1);
   assert.equal(exported.socialCrewProgress.length, 1);
   assert.equal(exported.userReports.length, 2);
+  assert.deepEqual(exported.badgeAchievements.unlockedBadgeIds, [
+    "sprawl_25",
+    "streak_first_snap",
+  ]);
   assert.equal(Object.hasOwn(exported, "collectionExportLimit"), false);
 
   assert.deepEqual(await call("deleteAccountData", account.token), {
@@ -124,5 +140,16 @@ test("export is uncapped and deletion removes every UID-bearing record", async (
   assert.equal(
       (await db.collection("userReports").doc("unrelated-report").get()).exists,
       true);
+  assert.equal(
+      (await db.collection("badgeAchievements").doc(account.uid).get()).exists,
+      false);
+  assert.equal(
+      (await db.collection("badgeAchievementStats").doc("sprawl_25").get())
+          .data().earnedCount,
+      2);
+  assert.equal(
+      (await db.collection("badgeAchievementStats")
+          .doc("streak_first_snap").get()).data().earnedCount,
+      4);
   await assert.rejects(getAuth().getUser(account.uid), /no user record/i);
 });

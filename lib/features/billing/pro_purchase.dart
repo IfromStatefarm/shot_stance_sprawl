@@ -13,6 +13,36 @@ import '../compliance/compliance.dart';
 import 'data/pro_purchase_repository.dart';
 
 const Set<String> proProductIds = {'snap_go_pro_monthly'};
+const String privacyPolicyUrl =
+    'https://keepkidswrestling.com/snap-and-go/privacy';
+const String termsOfUseUrl = 'https://keepkidswrestling.com/snap-and-go/terms';
+const String coachModeUnavailableMessage =
+    'Coach Mode purchases are temporarily unavailable. Please try again later.';
+
+String subscriptionManagementUrl(TargetPlatform platform) {
+  if (platform == TargetPlatform.iOS || platform == TargetPlatform.macOS) {
+    return 'https://apps.apple.com/account/subscriptions';
+  }
+  return 'https://play.google.com/store/account/subscriptions'
+      '?sku=snap_go_pro_monthly&package=com.snapandgo.shadowwrestling';
+}
+
+bool shouldCompleteVerifiedPurchase({
+  required bool pendingCompletePurchase,
+  required bool verificationSucceeded,
+}) {
+  return pendingCompletePurchase && verificationSucceeded;
+}
+
+String userFacingPurchaseError(
+  String? message, {
+  String fallback = coachModeUnavailableMessage,
+}) {
+  final trimmed = message?.trim();
+  if (trimmed == null || trimmed.isEmpty) return fallback;
+  if (proProductIds.any(trimmed.contains)) return fallback;
+  return trimmed;
+}
 
 const Object _unset = Object();
 
@@ -186,9 +216,8 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
       }
 
       final response = await _iap.queryProductDetails(proProductIds);
-      final missingProduct = response.notFoundIDs.isNotEmpty
-          ? 'Missing store product: ${response.notFoundIDs.join(', ')}'
-          : null;
+      final missingProduct =
+          response.notFoundIDs.isNotEmpty ? coachModeUnavailableMessage : null;
 
       state = state.copyWith(
         storeAvailable: true,
@@ -214,8 +243,7 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
     final product = state.primaryProduct;
     if (product == null) {
       state = state.copyWith(
-        errorMessage:
-            'Snap & Go Coach Mode is not available. Confirm snap_go_pro_monthly exists in both stores.',
+        errorMessage: coachModeUnavailableMessage,
       );
       return;
     }
@@ -239,7 +267,15 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
         // to the app account without disclosing the Firebase UID.
         applicationUserName: storeAccountToken(user.uid),
       );
-      await _iap.buyNonConsumable(purchaseParam: purchaseParam);
+      final purchaseStarted = await _iap.buyNonConsumable(
+        purchaseParam: purchaseParam,
+      );
+      if (!purchaseStarted) {
+        state = state.copyWith(
+          purchasePending: false,
+          errorMessage: 'The store could not start this purchase. Try again.',
+        );
+      }
     } catch (error) {
       state = state.copyWith(
         purchasePending: false,
@@ -289,6 +325,7 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
 
   Future<void> _handlePurchaseUpdates(List<PurchaseDetails> purchases) async {
     for (final purchase in purchases) {
+      var verificationSucceeded = false;
       if (purchase.status == PurchaseStatus.pending) {
         state = state.copyWith(purchasePending: true);
         continue;
@@ -320,6 +357,7 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
             purchaseId: purchase.purchaseID,
           );
           _applyEntitlement(entitlement);
+          verificationSucceeded = true;
           if (!entitlement.isActiveAt(DateTime.now())) {
             state = state.copyWith(
               errorMessage: 'This subscription is no longer active.',
@@ -330,7 +368,13 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
         }
       }
 
-      if (purchase.pendingCompletePurchase) {
+      // Never acknowledge or finish a new transaction until the trusted
+      // backend has verified it. An unverified transaction stays available
+      // for the store to redeliver after a temporary server failure.
+      if (shouldCompleteVerifiedPurchase(
+        pendingCompletePurchase: purchase.pendingCompletePurchase,
+        verificationSucceeded: verificationSucceeded,
+      )) {
         try {
           await _iap.completePurchase(purchase);
         } catch (error) {

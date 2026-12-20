@@ -196,6 +196,7 @@ final _badgeLaunchCatalog = <BadgeDefinition>[
     iconName: 'foot_fire',
   ),
   ...BadgeCatalog._grindBadges(),
+  ...BadgeCatalog._calorieBadges(),
   ...BadgeCatalog._difficultyBadges(),
   ...BadgeCatalog._overtimeBadges(),
   ...BadgeCatalog._comboBadges(),

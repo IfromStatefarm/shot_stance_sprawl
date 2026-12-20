@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shot_stance_sprawl/features/drill/drill.dart';
 import 'package:shot_stance_sprawl/features/drill/presentation/drill_presentation.dart';
 import 'package:shot_stance_sprawl/features/drill/presentation/settings_presentation.dart';
+import 'package:shot_stance_sprawl/features/social/social.dart';
 
+import 'l10n/app_text.dart';
 import 'app_theme.dart';
+import 'core/app_interaction_feedback.dart';
 import 'settings_screen.dart';
 
 part 'features/drill/presentation/home/home_train_widgets.dart';
@@ -36,14 +39,14 @@ class _BrandTitle extends StatelessWidget {
       child: Text.rich(
         TextSpan(
           style: style,
-          children: const [
+          children: [
             TextSpan(
-              text: 'Snap & Go ',
-              style: TextStyle(color: AppBrandColors.red),
+              text: context.tr("Snap & Go "),
+              style: const TextStyle(color: AppBrandColors.red),
             ),
             TextSpan(
-              text: 'Shadow Wrestling Coach',
-              style: TextStyle(color: AppBrandColors.black),
+              text: context.tr("Shadow Wrestling Coach"),
+              style: const TextStyle(color: AppBrandColors.black),
             ),
           ],
         ),
@@ -54,7 +57,7 @@ class _BrandTitle extends StatelessWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  int _selectedTabIndex = 0;
+  int _selectedTabIndex = 2;
   int _tabTransitionDirection = 1;
   double _difficultyValue = 1.0;
   bool _showFreeVideoDurationHint = false;
@@ -106,6 +109,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  void _openSettings() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+    );
+  }
+
   int _difficultyIndexForPreset(WorkoutPreset preset) {
     final difficulty = preset.recommendedDifficulty;
     if (difficulty <= 3) return 0;
@@ -148,7 +157,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       context,
       isEs
           ? 'Activa Coach Mode para videos mas largos o desactiva grabacion para drills mas largos'
-          : 'Unlock Coach Mode for longer videos or toggle recording off for longer drills',
+          : context.tr(
+              "Unlock Coach Mode for longer videos or toggle recording off for longer drills"),
     );
 
     setState(() => _showFreeVideoDurationHint = true);
@@ -182,7 +192,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (config.enabledCalloutIds.isEmpty) {
       _showFadingToast(
         context,
-        isEs ? 'Selecciona al menos un comando' : 'Select at least one callout',
+        isEs
+            ? 'Selecciona al menos un comando'
+            : context.tr("Select at least one callout"),
       );
       return;
     }
@@ -191,7 +203,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (callouts == null) {
       _showFadingToast(
         context,
-        isEs ? 'Error de comandos' : 'Callouts unavailable',
+        isEs ? 'Error de comandos' : context.tr("Callouts unavailable"),
       );
       return;
     }
@@ -250,40 +262,56 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       context,
       shouldDisableFreeRecording
           ? (isEs
-              ? '${preset.title(isEs: isEs)} cargado. Grabacion desactivada para el workout completo.'
-              : '${preset.title(isEs: isEs)} loaded. Recording turned off for the full workout.')
+              ? '${preset.title(languageCode: AppLanguageScope.languageOf(context), isEs: isEs)} cargado. Grabacion desactivada para el workout completo.'
+              : context.tr(
+                  "{0} loaded. Recording turned off for the full workout.",
+                  args: [
+                      preset.title(
+                          languageCode: AppLanguageScope.languageOf(context),
+                          isEs: isEs)
+                    ]))
           : (isEs
-              ? '${preset.title(isEs: isEs)} cargado'
-              : '${preset.title(isEs: isEs)} loaded'),
+              ? '${preset.title(languageCode: AppLanguageScope.languageOf(context), isEs: isEs)} cargado'
+              : context.tr("{0} loaded", args: [
+                  preset.title(
+                      languageCode: AppLanguageScope.languageOf(context),
+                      isEs: isEs)
+                ])),
     );
   }
 
-  void _showWorkoutPresetSheet({required bool isEs}) {
+  void _showWorkoutPresetPage({required bool isEs}) {
     final dailyMission = ref.read(dailyMissionProvider);
 
     unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        sheetAnimationStyle: const AnimationStyle(
-          duration: Duration(milliseconds: 420),
-          reverseDuration: Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        ),
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height,
-        ),
-        builder: (_) => WorkoutPresetSheet(
-          isEs: isEs,
-          dailyMission: dailyMission,
-          onPresetSelected: (preset, {required startNow}) {
-            unawaited(
-              _applyWorkoutPreset(
-                preset,
-                startNow: startNow,
-                isEs: isEs,
+      Navigator.of(context).push<void>(
+        PageRouteBuilder<void>(
+          transitionDuration: const Duration(milliseconds: 280),
+          reverseTransitionDuration: const Duration(milliseconds: 200),
+          pageBuilder: (_, animation, secondaryAnimation) => WorkoutPresetSheet(
+            isEs: isEs,
+            dailyMission: dailyMission,
+            onPresetSelected: (preset, {required startNow}) {
+              unawaited(
+                _applyWorkoutPreset(
+                  preset,
+                  startNow: startNow,
+                  isEs: isEs,
+                ),
+              );
+            },
+          ),
+          transitionsBuilder: (_, animation, secondaryAnimation, child) {
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.985, end: 1).animate(curved),
+                child: child,
               ),
             );
           },
@@ -296,7 +324,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     bool enableVideo, {
     required bool isEs,
     required bool isPro,
+    bool playFeedback = false,
   }) async {
+    if (playFeedback) {
+      unawaited(AppInteractionFeedback.recordingToggled());
+    }
     ref.read(drillConfigProvider.notifier).setVideoEnabled(enableVideo);
 
     final drillEngine = ref.read(drillEngineProvider.notifier);
@@ -316,7 +348,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         }
         _showFadingToast(
           context,
-          isEs ? 'Limite de 60s' : 'Free limit: 60s',
+          isEs ? 'Limite de 60s' : context.tr("Free limit: 60s"),
         );
       }
       await drillEngine.preloadCamera();
@@ -339,7 +371,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     await _startConfiguredDrill(isEs: isEs);
   }
 
-  void _showProPrompt() {
+  void _showProPrompt({String? unavailableMessage}) {
     final proPurchase = ref.read(proPurchaseProvider);
     if (proPurchase.canBuy) {
       unawaited(ref.read(proPurchaseProvider.notifier).buyPro());
@@ -349,8 +381,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          proPurchase.errorMessage ??
-              'Snap & Go Coach Mode is loading. Try again in a moment.',
+          userFacingPurchaseError(
+            proPurchase.errorMessage,
+            fallback: unavailableMessage ??
+                'Snap & Go Coach Mode is loading. Try again in a moment.',
+          ),
         ),
       ),
     );
@@ -378,7 +413,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _showAddCalloutSheet({required bool isPro}) {
     if (!isPro) {
-      _showProPrompt();
+      final isEs = ref.read(languageProvider) == 'es';
+      _showProPrompt(
+        unavailableMessage: isEs
+            ? 'Los comandos personalizados requieren el Modo Coach. Intenta mejorar tu plan de nuevo en un momento.'
+            : context.tr(
+                "Custom callouts require Coach Mode. Try upgrading again in a moment."),
+      );
       return;
     }
 
@@ -429,29 +470,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onDestinationSelected: _changeTab,
         destinations: [
           NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: isEs ? 'Inicio' : 'Home',
+            icon: const Icon(Icons.query_stats_outlined),
+            selectedIcon: const Icon(Icons.query_stats),
+            label: isEs ? 'Progreso' : context.tr("Progress"),
           ),
           NavigationDestination(
             icon: const Icon(Icons.fitness_center_outlined),
             selectedIcon: const Icon(Icons.fitness_center),
-            label: isEs ? 'Entrenar' : 'Train',
+            label: isEs ? 'Entrenar' : context.tr("Train"),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.query_stats_outlined),
-            selectedIcon: const Icon(Icons.query_stats),
-            label: isEs ? 'Progreso' : 'Progress',
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home),
+            label: isEs ? 'Inicio' : context.tr("Home"),
           ),
           NavigationDestination(
             icon: const Icon(Icons.video_library_outlined),
             selectedIcon: const Icon(Icons.video_library),
-            label: isEs ? 'Review' : 'Review',
+            label: isEs ? context.tr("Review") : context.tr("Review"),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: isEs ? 'Ajustes' : 'Settings',
+            icon: const Icon(Icons.groups_outlined),
+            selectedIcon: const Icon(Icons.groups_rounded),
+            label: context.tr("Social"),
           ),
         ],
       ),
@@ -459,18 +500,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   PreferredSizeWidget? _buildAppBar(bool isEs) {
-    if (_selectedTabIndex == 4) return null;
-
     Widget title;
     switch (_selectedTabIndex) {
+      case 0:
+        title = Text(isEs ? 'Progreso' : context.tr("Progress"));
+        break;
       case 1:
-        title = Text(isEs ? 'Entrenar' : 'Train');
+        title = Text(isEs ? 'Entrenar' : context.tr("Train"));
         break;
       case 2:
-        title = Text(isEs ? 'Progreso' : 'Progress');
+        title = const _BrandTitle();
         break;
       case 3:
-        title = Text(isEs ? 'Review' : 'Review');
+        title = Text(isEs ? context.tr("Review") : context.tr("Review"));
+        break;
+      case 4:
+        title = Text(context.tr("Social"));
         break;
       default:
         title = const _BrandTitle();
@@ -481,7 +526,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       actions: [
         IconButton(
           icon: const Icon(Icons.settings),
-          onPressed: () => _changeTab(4),
+          tooltip: isEs ? 'Ajustes' : context.tr("Settings"),
+          onPressed: _openSettings,
         ),
       ],
     );
@@ -549,20 +595,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }) {
     switch (_selectedTabIndex) {
       case 0:
-        return TrainingDashboard(
+        return TrainingProgressView(
           progress: progress,
           isEs: isEs,
-          missionLoading: calloutsAsync.isLoading,
-          dailyMission: dailyMission,
-          onStartMission: () => unawaited(
-            _applyWorkoutPreset(
-              dailyMission,
-              startNow: true,
-              isEs: isEs,
-            ),
-          ),
-          onBrowseWorkouts: () => _showWorkoutPresetSheet(isEs: isEs),
-          onCustomizeDrill: () {
+          onStartTraining: () {
             _changeTab(1);
           },
         );
@@ -576,28 +612,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           dailyMission: dailyMission,
         );
       case 2:
-        return TrainingProgressView(
+        return TrainingDashboard(
           progress: progress,
           isEs: isEs,
-          onStartTraining: () {
+          missionLoading: calloutsAsync.isLoading,
+          dailyMission: dailyMission,
+          onStartMission: () => unawaited(
+            _applyWorkoutPreset(
+              dailyMission,
+              startNow: true,
+              isEs: isEs,
+            ),
+          ),
+          onBrowseWorkouts: () => _showWorkoutPresetPage(isEs: isEs),
+          onCustomizeDrill: () {
             _changeTab(1);
           },
         );
       case 3:
         return RecordingsView(
           isEs: isEs,
-          recordingEnabled: config.videoEnabled,
-          onRecordingChanged: (enabled) {
-            unawaited(
-              _setRecordingEnabled(enabled, isEs: isEs, isPro: isPro),
-            );
-          },
           onStartRecordedDrill: () {
             unawaited(_startRecordedDrill(isEs: isEs, isPro: isPro));
           },
         );
       default:
-        return const SettingsScreen();
+        return SocialActivityView(isEs: isEs);
     }
   }
 
@@ -642,6 +682,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 !ref.read(drillConfigProvider).videoEnabled,
                 isEs: isEs,
                 isPro: isPro,
+                playFeedback: true,
               ),
             );
           },
@@ -664,20 +705,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         Expanded(
           child: calloutsAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('Error: $e')),
+            error: (e, _) =>
+                Center(child: Text(context.tr("Error: {0}", args: [e]))),
             data: (list) => _CalloutToggleScroller(
               callouts: list,
               isEs: isEs,
               config: config,
               dailyMission: dailyMission,
-              onWorkoutsTap: () => _showWorkoutPresetSheet(isEs: isEs),
+              onWorkoutsTap: () => _showWorkoutPresetPage(isEs: isEs),
+              onStartMission: () => unawaited(
+                _applyWorkoutPreset(
+                  dailyMission,
+                  startNow: true,
+                  isEs: isEs,
+                ),
+              ),
               onToggle: (callout, enabled) {
+                unawaited(
+                  AppInteractionFeedback.calloutToggled(enabled: enabled),
+                );
                 notifier.toggleCallout(callout.id, enabled: enabled);
               },
               onRecordTapped: (callout) => _showRecordingSheet(
                 context,
                 callout.id,
-                isEs ? callout.nameEs : callout.nameEn,
+                callout.localizedName(ref.read(languageProvider)),
                 initialAudioPath: callout.audioUrl,
               ),
               onAddNewTapped: () => _showAddCalloutSheet(isPro: isPro),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:camera/camera.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../l10n/app_text.dart';
 import '../../../app_theme.dart';
 import '../../../drill_summary_screen.dart';
 import '../application/drill_countdown_controller.dart';
@@ -85,6 +86,7 @@ class _DrillRunnerScreenState extends ConsumerState<DrillRunnerScreen> {
               config: session.configSnapshot,
               allCallouts: prep.callouts,
               isPro: prep.isPro,
+              weightLbs: ref.read(userProfileProvider).weightLbs,
               playStartWhistle: false,
             );
       },
@@ -199,8 +201,9 @@ class _DrillRunnerScreenState extends ConsumerState<DrillRunnerScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(isPremium
-                  ? '10-minute Coach Mode video limit reached.'
-                  : '60-second free video limit reached. Coach Mode unlocks 10 minutes!'),
+                  ? context.tr("10-minute Coach Mode video limit reached.")
+                  : context.tr(
+                      "60-second free video limit reached. Coach Mode unlocks 10 minutes!")),
               backgroundColor: AppBrandColors.goldDark,
               duration: const Duration(seconds: 4),
             ),
@@ -265,7 +268,7 @@ class _DrillRunnerScreenState extends ConsumerState<DrillRunnerScreen> {
       appBar: useLandscapeCameraLayout
           ? null
           : AppBar(
-              title: const Text('Drill Runner'),
+              title: Text(context.tr("Drill Runner")),
               leading: IconButton(
                 icon: const Icon(Icons.close),
                 onPressed: (_isProcessingVideo || _isEndingDrill)
@@ -322,7 +325,10 @@ class _DrillRunnerScreenState extends ConsumerState<DrillRunnerScreen> {
                               children: [
                                 _TimerCard(
                                   config: cfg,
-                                  currentCallout: state.lastCallout?.name,
+                                  currentCallout:
+                                      state.lastCallout?.localizedName(
+                                    ref.watch(languageProvider),
+                                  ),
                                   holdRemaining: state.holdRemaining,
                                   isRecording: state.isRecording,
                                   compact: compact,
@@ -364,8 +370,8 @@ class _DrillRunnerScreenState extends ConsumerState<DrillRunnerScreen> {
           ),
           if (_count != null || _showGo)
             Positioned.fill(
-              child:
-                  _CountdownOverlay(value: _showGo ? 'GO!' : '${_count ?? ''}'),
+              child: _CountdownOverlay(
+                  value: _showGo ? context.tr('GO!') : '${_count ?? ''}'),
             ),
           if (_isProcessingVideo)
             const Positioned.fill(

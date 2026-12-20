@@ -4,14 +4,19 @@ import 'package:app_links/app_links.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 
+import 'l10n/app_text.dart';
 import 'app_theme.dart';
+import 'core/app_update_gate.dart';
 import 'core/firebase_bootstrap.dart';
 import 'features/account/account.dart';
 import 'features/badges/badges.dart';
 import 'features/compliance/compliance.dart';
+import 'features/drill/providers.dart'
+    show languageProvider, supportedAppLanguages;
 import 'features/onboarding/onboarding_feature.dart';
 import 'features/social/social.dart';
 import 'home_screen.dart';
@@ -26,10 +31,6 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 void main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   binding.deferFirstFrame();
-  final storedAgeEligibility = await AgeEligibilityStorage.load();
-  if (storedAgeEligibility?.allowsConnectedFeatures == true) {
-    await FirebaseBootstrap.initialize();
-  }
   FirebaseMessaging.onBackgroundMessage(
     firebaseMessagingBackgroundHandler,
   );
@@ -84,6 +85,7 @@ class _MyAppState extends ConsumerState<MyApp> {
   StreamSubscription<String>? _localReminderTapSubscription;
   final Set<String> _handledLinks = {};
   final Set<String> _handledMessageIds = {};
+  bool _initializingFirebase = false;
   bool _enablingConnectedServices = false;
 
   @override
@@ -121,8 +123,22 @@ class _MyAppState extends ConsumerState<MyApp> {
       _foregroundMessageSubscription =
           FirebaseMessaging.onMessage.listen(_showForegroundNotification);
       await _openInitialNotifications();
+    } catch (error) {
+      // Connected services are optional. A messaging/plugin failure must not
+      // interrupt local workouts or surface as an unhandled Future error.
+      debugPrint('Connected notification services are unavailable: $error');
     } finally {
       _enablingConnectedServices = false;
+    }
+  }
+
+  Future<void> _initializeFirebase() async {
+    if (_initializingFirebase || FirebaseBootstrap.isAvailable) return;
+    _initializingFirebase = true;
+    try {
+      await ref.read(firebaseAvailabilityProvider.notifier).retry();
+    } finally {
+      _initializingFirebase = false;
     }
   }
 
@@ -193,7 +209,8 @@ class _MyAppState extends ConsumerState<MyApp> {
         SnackBar(
           content: Text('$title\n$body'),
           action: SnackBarAction(
-            label: 'View',
+            label: translateAppText('View',
+                languageCode: ref.read(languageProvider)),
             onPressed: () => unawaited(
               _openWorkoutShare(notification.shareId),
             ),
@@ -212,7 +229,18 @@ class _MyAppState extends ConsumerState<MyApp> {
 
     final eligibility =
         await ref.read(ageEligibilityProvider.notifier).ensureLoaded();
+    if (!mounted) return;
     if (!eligibility.allowsConnectedFeatures) return;
+    if (!FirebaseBootstrap.isAvailable) {
+      scaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(
+          content: Text(translateAppText(
+              'Connected features are temporarily unavailable.',
+              languageCode: ref.read(languageProvider))),
+        ),
+      );
+      return;
+    }
 
     if (FirebaseAuth.instance.currentUser == null) {
       await navigator.push<void>(
@@ -243,20 +271,38 @@ class _MyAppState extends ConsumerState<MyApp> {
   Widget build(BuildContext context) {
     final ageEligibility = ref.watch(ageEligibilityProvider);
     final firebaseAvailable = ref.watch(firebaseAvailabilityProvider);
-    if (ageEligibility.allowsConnectedFeatures && firebaseAvailable) {
-      unawaited(_enableConnectedServices());
-      ref.watch(deviceRegistrationProvider);
-      // Keep legacy workout sender profiles readable for older shares.
-      ref.watch(friendAccessSyncProvider);
-      ref.watch(socialBadgeSyncProvider);
+    final languageCode = ref.watch(languageProvider);
+    if (ageEligibility.allowsConnectedFeatures) {
+      if (firebaseAvailable) {
+        unawaited(_enableConnectedServices());
+        ref.watch(deviceRegistrationProvider);
+        // Keep legacy workout sender profiles readable for older shares.
+        ref.watch(friendAccessSyncProvider);
+        ref.watch(socialBadgeSyncProvider);
+        ref.watch(badgeAchievementRatesProvider);
+      } else {
+        // Connected services must never block the local startup experience.
+        unawaited(_initializeFirebase());
+      }
     }
     return MaterialApp(
       navigatorKey: navigatorKey,
       scaffoldMessengerKey: scaffoldMessengerKey,
       title: 'Snap & Go',
+      locale: Locale(languageCode),
+      supportedLocales: [
+        for (final language in supportedAppLanguages) Locale(language.code),
+      ],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
+      builder: (context, child) => AppLanguageScope(
+        languageCode: languageCode,
+        child: BlockingAppUpdateGate(
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
       home: const StartupPosterScreen(),
     );
   }
@@ -295,13 +341,8 @@ class _StartupPosterScreenState extends ConsumerState<StartupPosterScreen> {
     final navigator = Navigator.of(context);
     final destination = ageEligibility.selection == null
         ? AgeEligibilityScreen(
-            onFinished: (selection) async {
-              if (selection.allowsConnectedFeatures) {
-                await ref
-                    .read(firebaseAvailabilityProvider.notifier)
-                    .retry();
-              }
-              if (!mounted) return;
+            onFinished: (_) {
+              if (!navigator.mounted) return;
               final next = onboarding.completed
                   ? const HomeScreen()
                   : OnboardingScreen(

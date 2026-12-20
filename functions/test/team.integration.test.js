@@ -73,8 +73,19 @@ test("team creator and member roles survive edits, leaves, and deletion", async 
   const member = await account("team-member@example.test");
   const outsider = await account("team-outsider@example.test");
   const path = `teamPhotoUploads/${owner.uid}/firstphoto123`;
+
+  await assert.rejects(uploadBytes(ref(outsider.storage, path),
+      new Uint8Array([0xff, 0xd8, 0xff]), {contentType: "image/jpeg"}));
+  await assert.rejects(uploadBytes(
+      ref(owner.storage, `teamPhotoUploads/${owner.uid}/invalidtype123`),
+      new Uint8Array([1, 2, 3]), {contentType: "text/plain"}));
+  await assert.rejects(uploadBytes(
+      ref(owner.storage, `teamPhotoUploads/${owner.uid}/oversizedphoto123`),
+      new Uint8Array((5 * 1024 * 1024) + 1), {contentType: "image/jpeg"}));
   await uploadBytes(ref(owner.storage, path), new Uint8Array([0xff, 0xd8, 0xff]),
       {contentType: "image/jpeg"});
+  assert.ok(await getDownloadURL(ref(owner.storage, path)));
+  await assert.rejects(getDownloadURL(ref(outsider.storage, path)));
 
   const created = await call("createTeam", owner.token, {
     name: "Mat Club", state: "Iowa", photoPath: path,
@@ -84,6 +95,7 @@ test("team creator and member roles survive edits, leaves, and deletion", async 
       .collection("private").doc("access").get();
   const code = access.data().code;
   const photoPath = (await db.collection("teams").doc(teamId).get()).data().photoPath;
+  await assert.rejects(getDownloadURL(ref(owner.storage, path)));
   assert.ok(await getDownloadURL(ref(owner.storage, photoPath)));
   assert.match(code, /^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
   await assert.rejects(call("joinTeam", owner.token, {code}),

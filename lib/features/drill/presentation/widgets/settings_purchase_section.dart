@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/app_text.dart';
 import '../../../../app_theme.dart';
 import '../../providers.dart';
 
@@ -15,14 +16,14 @@ class SettingsProCalloutGate extends ConsumerWidget {
     required this.currentLang,
   });
 
-  String _proSubtitle(ProPurchaseState purchaseState) {
+  String _proSubtitle(BuildContext context, ProPurchaseState purchaseState) {
     if (purchaseState.isPro) {
-      return currentLang == 'es' ? 'Activo' : 'Active';
+      return currentLang == 'es' ? 'Activo' : context.tr("Active");
     }
     if (purchaseState.loading) {
       return currentLang == 'es'
           ? 'Cargando opciones de compra'
-          : 'Loading purchase options';
+          : context.tr("Loading purchase options");
     }
     if (purchaseState.errorMessage != null) {
       return purchaseState.errorMessage!;
@@ -31,11 +32,13 @@ class SettingsProCalloutGate extends ConsumerWidget {
     if (product == null) {
       return currentLang == 'es'
           ? 'Coach Mode no disponible'
-          : 'Coach Mode is unavailable';
+          : context.tr("Coach Mode is unavailable");
     }
     return currentLang == 'es'
         ? 'Videos largos, voz de coach, ad libs y videos sin marca por ${product.price}'
-        : 'Long review videos, coach voice, ad libs, and watermark-free saves for ${product.price}';
+        : context.tr(
+            "Long review videos, coach voice, ad libs, and watermark-free saves for {0}",
+            args: [product.price]);
   }
 
   @override
@@ -48,10 +51,11 @@ class SettingsProCalloutGate extends ConsumerWidget {
       children: [
         ListTile(
           leading: const Icon(Icons.lock, color: AppBrandColors.gold),
-          title: const Text('Snap & Go Coach Mode'),
+          title: Text(context.tr("Snap & Go Coach Mode")),
           subtitle: Text(currentLang == 'es'
               ? 'Agrega voz de coach, videos largos y ad libs'
-              : 'Subscribe to add coach voice and long review videos'),
+              : context
+                  .tr("Subscribe to add coach voice and long review videos")),
           trailing: FilledButton(
             onPressed: proPurchase.canBuy
                 ? () => unawaited(
@@ -61,14 +65,14 @@ class SettingsProCalloutGate extends ConsumerWidget {
             child: Text(
               proPurchase.purchasePending
                   ? '...'
-                  : (proProduct?.price ?? 'COACH MODE'),
+                  : (proProduct?.price ?? context.tr("COACH MODE")),
             ),
           ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(72, 0, 16, 8),
           child: Text(
-            _proSubtitle(proPurchase),
+            _proSubtitle(context, proPurchase),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
@@ -92,12 +96,14 @@ class SettingsRestorePurchasesTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(Icons.restore),
       title: Text(
-        currentLang == 'es' ? 'Restaurar compras' : 'Restore Purchases',
+        currentLang == 'es'
+            ? 'Restaurar compras'
+            : context.tr("Restore Purchases"),
       ),
       subtitle: Text(
         currentLang == 'es'
             ? 'Recupera Coach Mode en este dispositivo'
-            : 'Recover Coach Mode on this device',
+            : context.tr("Recover Coach Mode on this device"),
       ),
       trailing: proPurchase.restorePending
           ? const SizedBox(
@@ -134,11 +140,13 @@ class SettingsDebugSubscriptionTile extends ConsumerWidget {
       children: [
         const Divider(),
         _SectionHeader(
-          title: currentLang == 'es' ? 'Coach Mode' : 'Coach Mode',
+          title: currentLang == 'es'
+              ? context.tr("Coach Mode")
+              : context.tr("Coach Mode"),
         ),
         SwitchListTile(
-          title: const Text('Simulate Coach Mode'),
-          subtitle: const Text('Debug only: local entitlement override'),
+          title: Text(context.tr("Simulate Coach Mode")),
+          subtitle: Text(context.tr("Debug only: local entitlement override")),
           secondary: Icon(
             Icons.stars,
             color: isPro ? AppBrandColors.gold : Colors.grey,

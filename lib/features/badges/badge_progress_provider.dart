@@ -4,16 +4,53 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../account/account.dart';
 import 'data/badge_progress_repository.dart';
+import 'data/badge_achievement_repository.dart';
 import 'badge_catalog.dart';
 import 'badge_engine.dart';
 import 'badge_models.dart';
+import 'badge_progressions.dart';
 import '../social/social_models.dart';
 import '../social/social_providers.dart';
 
 final badgeProgressProvider =
     NotifierProvider<BadgeProgressNotifier, BadgeProgressState>(() {
   return BadgeProgressNotifier();
+});
+
+final badgeAchievementRepositoryProvider =
+    Provider<BadgeAchievementRepository>((ref) {
+  return BadgeAchievementRepository();
+});
+
+final badgeAchievementRatesProvider =
+    FutureProvider<Map<String, double>>((ref) async {
+  if (!ref.watch(firebaseAvailabilityProvider)) return const {};
+
+  final signedIn = ref.watch(accountIdentityProvider).asData?.value != null;
+  final unlockedSignature = ref.watch(
+    badgeProgressProvider.select((state) {
+      final ids = state.progressById.values
+          .where((progress) => progress.isUnlocked)
+          .map((progress) => progress.id)
+          .toList()
+        ..sort();
+      return ids.join('|');
+    }),
+  );
+  if (unlockedSignature.isEmpty) return const {};
+  final unlockedIds = unlockedSignature.split('|').toSet();
+
+  try {
+    return await ref.read(badgeAchievementRepositoryProvider).syncAndLoad(
+          badgeIds: unlockedIds,
+          unlockedBadgeIds: signedIn ? unlockedIds : const <String>{},
+        );
+  } catch (error) {
+    debugPrint('Badge achievement rates are unavailable: $error');
+    return const {};
+  }
 });
 
 /// Mirrors server-authoritative social stats into the existing local badge
@@ -60,7 +97,17 @@ final socialBadgeSyncProvider = Provider<void>((ref) {
 
 final badgeViewsProvider = Provider<List<Badge>>((ref) {
   final state = ref.watch(badgeProgressProvider);
-  return state.badgesFor(BadgeCatalog.launchBadges);
+  final rates =
+      ref.watch(badgeAchievementRatesProvider).asData?.value ?? const {};
+  return annotateBadgeProgressions(
+    state.badgesFor(BadgeCatalog.launchBadges).map((badge) {
+      return badge.withEarnedByPercent(rates[badge.id]);
+    }).toList(growable: false),
+  );
+});
+
+final visibleBadgeViewsProvider = Provider<List<Badge>>((ref) {
+  return collapseBadgeProgressions(ref.watch(badgeViewsProvider));
 });
 
 final almostThereBadgesProvider = Provider<List<Badge>>((ref) {
@@ -78,11 +125,11 @@ final recentlyEarnedBadgesProvider = Provider<List<Badge>>((ref) {
     for (final badge in ref.watch(badgeViewsProvider)) badge.id: badge,
   };
 
-  return state.recentUnlockedBadgeIds
+  final recent = state.recentUnlockedBadgeIds
       .map((id) => badgesById[id])
       .whereType<Badge>()
-      .take(8)
       .toList();
+  return collapseBadgeProgressions(recent).take(8).toList();
 });
 
 final homeBadgeChasesProvider = Provider<List<Badge>>((ref) {

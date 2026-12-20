@@ -66,7 +66,7 @@ class _TimerCard extends ConsumerWidget {
             .clamp(0.0, 1.0);
     final callout = currentCallout?.trim().isNotEmpty == true
         ? currentCallout!.trim()
-        : 'Ready';
+        : context.tr('Ready');
 
     return Card(
       elevation: 0,
@@ -95,23 +95,23 @@ class _TimerCard extends ConsumerWidget {
                   isActive: isRecording,
                   activeColor: Colors.red,
                   tooltip: isRecording
-                      ? 'Recording'
+                      ? context.tr("Recording")
                       : config.videoEnabled
-                          ? 'Camera ready'
-                          : 'Recording off',
+                          ? context.tr("Camera ready")
+                          : context.tr("Recording off"),
                 ),
                 _TimerStatusIcon(
                   icon: Icons.fitness_center,
                   isActive: true,
                   activeColor: scheme.primary,
-                  tooltip: 'Workout running',
+                  tooltip: context.tr("Workout running"),
                 ),
                 _TimerStatusPill(
                   icon: Icons.speed,
-                  label: _DrillRunnerScreenState._difficultyLabel(
+                  label: context.tr(_DrillRunnerScreenState._difficultyLabel(
                     config.minIntervalSeconds,
                     config.maxIntervalSeconds,
-                  ),
+                  )),
                 ),
                 if (holdRemaining != null)
                   _TimerStatusPill(
@@ -142,7 +142,7 @@ class _TimerCard extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.displaySmall?.copyWith(
-                  color: callout == 'Ready'
+                  color: currentCallout == null
                       ? scheme.onSurfaceVariant
                       : scheme.onSurface,
                   fontSize: compact ? 38 : 46,
@@ -295,7 +295,7 @@ class _LandscapeCameraView extends StatelessWidget {
             child: Row(
               children: [
                 _OverlayControlButton(
-                  tooltip: paused ? 'Resume' : 'Pause',
+                  tooltip: paused ? context.tr("Resume") : context.tr("Pause"),
                   icon: paused ? Icons.play_arrow : Icons.pause,
                   onPressed: busy
                       ? null
@@ -305,7 +305,7 @@ class _LandscapeCameraView extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 _OverlayControlButton(
-                  tooltip: 'Stop',
+                  tooltip: context.tr("Stop"),
                   icon: Icons.stop,
                   isPrimary: true,
                   onPressed: busy ? null : onEnd,
@@ -457,7 +457,7 @@ class _RunnerControls extends StatelessWidget {
                     ? () async => await onResume()
                     : onPause,
             icon: Icon(paused ? Icons.play_arrow : Icons.pause),
-            label: Text(paused ? 'Resume' : 'Pause'),
+            label: Text(paused ? context.tr("Resume") : context.tr("Pause")),
           ),
         ),
         const SizedBox(width: 12),
@@ -466,7 +466,7 @@ class _RunnerControls extends StatelessWidget {
             style: buttonStyle,
             onPressed: busy ? null : onEnd,
             icon: const Icon(Icons.stop),
-            label: const Text('Stop'),
+            label: Text(context.tr("Stop")),
           ),
         ),
       ],
@@ -535,9 +535,9 @@ class _VideoProcessingOverlayState
             children: [
               const CircularProgressIndicator(color: Colors.white),
               const SizedBox(height: 20),
-              const Text(
-                "Finalizing Video...",
-                style: TextStyle(
+              Text(
+                context.tr("Finalizing Video..."),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -547,8 +547,9 @@ class _VideoProcessingOverlayState
               const SizedBox(height: 8),
               Text(
                 isPro
-                    ? "Processing raw high-quality file..."
-                    : "Coach Mode skips watermark processing.",
+                    ? context.tr("Processing raw high-quality file...")
+                    : context
+                        .tr("Coach Mode skips this extra processing step."),
                 style: const TextStyle(
                   color: Colors.white70,
                   fontSize: 14,

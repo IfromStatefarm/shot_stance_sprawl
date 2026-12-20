@@ -5,14 +5,19 @@ import 'package:flutter/material.dart' hide Badge;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
 
+import 'l10n/app_text.dart';
 import 'app_theme.dart';
+import 'core/app_interaction_feedback.dart';
 import 'core/local_file_storage.dart';
 import 'features/account/account.dart';
 import 'features/badges/badges.dart';
 import 'features/drill/drill.dart';
 import 'features/drill/presentation/drill_presentation.dart';
 import 'features/recordings/recordings.dart';
+import 'features/reviews/app_review_prompt.dart';
 import 'features/social/social.dart';
+
+enum _AppReviewPromptAction { rate, later }
 
 class DrillSummaryScreen extends ConsumerStatefulWidget {
   final Duration totalTime;
@@ -61,11 +66,105 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
       widget.configSnapshot,
     );
     _controller.forward();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_runPostWorkoutPrompts());
+    });
+  }
+
+  Future<void> _runPostWorkoutPrompts() async {
     if (widget.workoutShareId != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_reportSharedWorkoutCompletion());
-      });
+      await _reportSharedWorkoutCompletion();
     }
+    if (!mounted) return;
+    try {
+      await _maybeShowAppReviewPrompt();
+    } catch (error) {
+      debugPrint('[review] Could not prepare the rating prompt: $error');
+    }
+  }
+
+  Future<void> _maybeShowAppReviewPrompt() async {
+    final preferences = await ref.read(sharedPrefsProvider.future);
+    final schedule = AppReviewPromptSchedule(preferences);
+    final shouldPrompt =
+        await schedule.recordCompletedWorkout(widget.sessionId);
+    if (!shouldPrompt || !mounted) return;
+
+    final isEs = ref.read(languageProvider) == 'es';
+    final action = await showDialog<_AppReviewPromptAction>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          icon: const Icon(
+            Icons.star_rounded,
+            size: 46,
+            color: AppBrandColors.gold,
+          ),
+          title: Text(
+            isEs ? '¿Disfrutas Snap & Go?' : context.tr("Enjoying Snap & Go?"),
+            textAlign: TextAlign.center,
+          ),
+          content: Text(
+            isEs
+                ? 'Completaste un workout. ¿Quieres calificar la app?'
+                : context
+                    .tr("You completed a workout. Would you rate the app?"),
+            textAlign: TextAlign.center,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(
+                _AppReviewPromptAction.later,
+              ),
+              child:
+                  Text(isEs ? 'Quizás más tarde' : context.tr("Maybe Later")),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(
+                _AppReviewPromptAction.rate,
+              ),
+              child: Text(isEs ? 'Calificar' : context.tr("Rate")),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (action == _AppReviewPromptAction.later) {
+      await schedule.postpone();
+      return;
+    }
+    if (action != _AppReviewPromptAction.rate) return;
+
+    try {
+      final requester = ref.read(appReviewRequesterProvider);
+      if (!await requester.isAvailable()) {
+        await schedule.postpone();
+        if (mounted) _showRatingUnavailableMessage(isEs: isEs);
+        return;
+      }
+      await requester.requestReview();
+      await schedule.markReviewRequested();
+    } catch (error) {
+      debugPrint('[review] Could not open the native review prompt: $error');
+      await schedule.postpone();
+      if (mounted) _showRatingUnavailableMessage(isEs: isEs);
+    }
+  }
+
+  void _showRatingUnavailableMessage({required bool isEs}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isEs
+              ? 'La calificación no está disponible ahora. Te preguntaremos más tarde.'
+              : context.tr(
+                  "Rating isn't available right now. We'll ask again later."),
+        ),
+      ),
+    );
   }
 
   Future<void> _reportSharedWorkoutCompletion() async {
@@ -94,7 +193,7 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
         SnackBar(
           content: Text(accountErrorMessage(error)),
           action: SnackBarAction(
-            label: isEs ? 'Reintentar' : 'Retry',
+            label: isEs ? 'Reintentar' : context.tr("Retry"),
             onPressed: () => unawaited(_reportSharedWorkoutCompletion()),
           ),
         ),
@@ -117,7 +216,7 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
           color: AppBrandColors.gold,
         ),
         title: Text(
-          isEs ? '¡RELEVO COMPLETADO!' : 'RELAY COMPLETE!',
+          isEs ? '¡RELEVO COMPLETADO!' : context.tr("RELAY COMPLETE!"),
           textAlign: TextAlign.center,
         ),
         content: Column(
@@ -126,7 +225,8 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
             Text(
               isEs
                   ? '+${reward.pointsAwarded} puntos sociales verificados'
-                  : '+${reward.pointsAwarded} verified social points',
+                  : context.tr("+{0} verified social points",
+                      args: [reward.pointsAwarded]),
               style: Theme.of(dialogContext).textTheme.titleMedium?.copyWith(
                     color: AppBrandColors.goldDark,
                     fontWeight: FontWeight.w900,
@@ -136,19 +236,20 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
             const SizedBox(height: 14),
             _SocialRewardLine(
               icon: Icons.local_fire_department,
-              label: isEs ? 'Racha de amigo' : 'Friend Workout Streak',
+              label:
+                  isEs ? 'Racha de amigo' : context.tr("Friend Workout Streak"),
               value: '${reward.friendWorkoutStreak}',
             ),
             if (reward.partnerQualified)
               _SocialRewardLine(
                 icon: Icons.handshake,
-                label: isEs ? 'Racha de pareja' : 'Partner Streak',
+                label: isEs ? 'Racha de pareja' : context.tr("Partner Streak"),
                 value: '${reward.partnerStreak}',
               ),
             if (reward.crewQualified)
               _SocialRewardLine(
                 icon: Icons.groups,
-                label: isEs ? 'Racha de equipo' : 'Crew Streak',
+                label: isEs ? 'Racha de equipo' : context.tr("Crew Streak"),
                 value: '${reward.crewStreak}',
               ),
             if (reward.newBadgeIds.isNotEmpty) ...[
@@ -156,7 +257,8 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
               Text(
                 isEs
                     ? '${reward.newBadgeIds.length} badge social desbloqueado'
-                    : '${reward.newBadgeIds.length} social badge unlocked',
+                    : context.tr("{0} social badge unlocked",
+                        args: [reward.newBadgeIds.length]),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ],
@@ -165,12 +267,13 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(isEs ? 'Ahora no' : 'Not Now'),
+            child: Text(isEs ? 'Ahora no' : context.tr("Not Now")),
           ),
           FilledButton.icon(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             icon: const Icon(Icons.reply),
-            label: Text(isEs ? 'ENVIAR DE VUELTA' : 'SEND ONE BACK'),
+            label:
+                Text(isEs ? 'ENVIAR DE VUELTA' : context.tr("SEND ONE BACK")),
           ),
         ],
       ),
@@ -184,16 +287,6 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
     super.dispose();
   }
 
-  double _calculateCalories(
-      {required double weightLbs,
-      required Duration duration,
-      required double intensityMet}) {
-    if (weightLbs <= 0) return 0.0;
-    final double weightKg = weightLbs * 0.453592;
-    final double durationHours = duration.inSeconds / 3600.0;
-    return intensityMet * weightKg * durationHours;
-  }
-
   Future<void> _saveVideoToGallery(
     BuildContext context,
     String? path,
@@ -205,8 +298,9 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
     if (videoPath == null || !LocalFileStorage.localFileExistsSync(videoPath)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content:
-                Text(lang == 'es' ? 'Video no encontrado' : 'Video not found')),
+            content: Text(lang == 'es'
+                ? 'Video no encontrado'
+                : context.tr("Video not found"))),
       );
       return;
     }
@@ -231,7 +325,7 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
             backgroundColor: Colors.green,
             content: Text(lang == 'es'
                 ? 'Video guardado en $_galleryAlbumName'
-                : 'Video saved to $_galleryAlbumName'),
+                : context.tr("Video saved to {0}", args: [_galleryAlbumName])),
           ),
         );
       }
@@ -240,8 +334,9 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text(
-                  lang == 'es' ? 'Error al guardar' : 'Error saving video')),
+              content: Text(lang == 'es'
+                  ? 'Error al guardar'
+                  : context.tr("Error saving video"))),
         );
       }
     } finally {
@@ -288,7 +383,7 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
     final isPro = ref.watch(isProProvider);
     final nextChases = ref.watch(homeBadgeChasesProvider);
 
-    final burned = _calculateCalories(
+    final burned = estimateWorkoutCalories(
       weightLbs: user.weightLbs,
       duration: widget.totalTime,
       intensityMet: config.metValue,
@@ -374,12 +469,14 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
         ),
         const SizedBox(height: 12),
         Text(
-          user.teamName ?? (lang == 'es' ? 'Luchador' : 'Wrestler'),
+          user.teamName ?? (lang == 'es' ? 'Luchador' : context.tr("Wrestler")),
           style:
               const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.2),
         ),
         Text(
-          lang == 'es' ? 'DRILL COMPLETADO!' : 'DRILL COMPLETE!',
+          lang == 'es'
+              ? 'ENTRENAMIENTO TERMINADO!'
+              : context.tr("WORKOUT FINISHED!"),
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w900,
                 color: Theme.of(context).primaryColor,
@@ -410,11 +507,11 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         _statItem(widget.calloutsCompleted.toString(),
-            lang == 'es' ? 'Comandos' : 'Callouts'),
+            lang == 'es' ? 'Comandos' : context.tr("Callouts")),
         Container(width: 1, height: 40, color: Colors.grey[300]),
         _statItem(
             "${widget.totalTime.inMinutes}:${(widget.totalTime.inSeconds % 60).toString().padLeft(2, '0')}",
-            lang == 'es' ? 'Tiempo' : 'Time'),
+            lang == 'es' ? 'Tiempo' : context.tr("Time")),
       ],
     );
   }
@@ -432,34 +529,7 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
   }
 
   Widget _buildCaloriesCard(double burned, String lang) {
-    return Card(
-      elevation: 8,
-      shadowColor: AppBrandColors.gold.withValues(alpha: 0.4),
-      color: AppBrandColors.goldLight,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 40),
-        child: Column(
-          children: [
-            const Icon(Icons.local_fire_department_rounded,
-                color: AppBrandColors.red, size: 48),
-            const SizedBox(height: 8),
-            Text(
-              burned.toStringAsFixed(0),
-              style: const TextStyle(
-                  fontSize: 56,
-                  fontWeight: FontWeight.w900,
-                  color: AppBrandColors.red),
-            ),
-            Text(
-              lang == 'es' ? 'CALORIAS QUEMADAS' : 'CALORIES BURNED',
-              style: const TextStyle(
-                  fontWeight: FontWeight.bold, color: AppBrandColors.goldDark),
-            ),
-          ],
-        ),
-      ),
-    );
+    return _AnimatedCaloriesCard(burned: burned, lang: lang);
   }
 
   Widget _buildVideoCard(
@@ -483,8 +553,10 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
               color: AppBrandColors.blueLight, shape: BoxShape.circle),
           child: const Icon(Icons.videocam, color: AppBrandColors.blue),
         ),
-        title: Text(lang == 'es' ? 'Video de review' : 'Review Video'),
-        subtitle: Text(lang == 'es' ? 'Listo para guardar' : 'Ready to save'),
+        title:
+            Text(lang == 'es' ? 'Video de review' : context.tr("Review Video")),
+        subtitle: Text(
+            lang == 'es' ? 'Listo para guardar' : context.tr("Ready to save")),
         trailing: FilledButton.icon(
           onPressed: isProcessing
               ? null
@@ -502,7 +574,7 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
                   child: CircularProgressIndicator(
                       strokeWidth: 2, color: Colors.white))
               : const Icon(Icons.download),
-          label: Text(lang == 'es' ? 'Guardar' : 'Save'),
+          label: Text(lang == 'es' ? 'Guardar' : context.tr("Save")),
         ),
       ),
     );
@@ -525,12 +597,12 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
         title: Text(
             lang == 'es'
                 ? 'Error al Procesar Video'
-                : 'Video Processing Failed',
+                : context.tr("Video Processing Failed"),
             style: const TextStyle(
                 fontWeight: FontWeight.bold, color: Colors.red)),
         subtitle: Text(lang == 'es'
             ? 'No se pudo aplicar la marca de agua obligatoria.'
-            : 'Mandatory watermark could not be applied.'),
+            : context.tr("Mandatory watermark could not be applied.")),
       ),
     );
   }
@@ -550,24 +622,17 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
             icon: const Icon(Icons.more_time),
             label: Text(
               isEs
-                  ? 'Ir a Overtime: ${preset.title(isEs: true)}'
-                  : 'Go Overtime: ${preset.title(isEs: false)}',
+                  ? 'Ir a Overtime: ${preset.title(languageCode: AppLanguageScope.languageOf(context), isEs: true)}'
+                  : context.tr("Go Overtime: {0}", args: [
+                      preset.title(
+                          languageCode: AppLanguageScope.languageOf(context),
+                          isEs: false)
+                    ]),
             ),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(56),
               backgroundColor: AppBrandColors.red,
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            isEs
-                ? '3 minutos. Dificultad 9. Un periodo mas.'
-                : '3 minutes. Difficulty 9. One more period.',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                ),
           ),
           const SizedBox(height: 10),
           if (widget.workoutShareId != null) ...[
@@ -580,7 +645,7 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
                     )
                   : const Icon(Icons.reply),
               label: Text(
-                isEs ? 'ENVIAR DE VUELTA' : 'SEND ONE BACK',
+                isEs ? 'ENVIAR DE VUELTA' : context.tr("SEND ONE BACK"),
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               style: FilledButton.styleFrom(
@@ -589,35 +654,12 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
             ),
             const SizedBox(height: 10),
           ],
-          FilledButton.tonalIcon(
-            onPressed:
-                _isSharingWorkout ? null : () => _shareCompletedWorkout(lang),
-            icon: _isSharingWorkout
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.ios_share),
-            label: Text(
-              isEs ? 'COMPARTIR WORKOUT' : 'SHARE WORKOUT',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-            ),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton(
-            onPressed: () =>
+          _SummaryPrimaryActions(
+            isEs: isEs,
+            sharing: _isSharingWorkout,
+            onShare: () => _shareCompletedWorkout(lang),
+            onHome: () =>
                 Navigator.of(context).popUntil((route) => route.isFirst),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              side: BorderSide(color: Theme.of(context).primaryColor),
-            ),
-            child: Text(
-              lang == 'es' ? 'VOLVER AL INICIO' : 'BACK TO HOME',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
           ),
         ],
       ),
@@ -659,6 +701,7 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
     try {
       final repository = ref.read(socialRepositoryProvider);
       final receivedShare = await repository.loadWorkoutShare(shareId);
+      if (!mounted) return;
       final result = await repository.shareWorkout(
         recipientUid: receivedShare.senderUid,
         workoutSourceKey: workoutSourceKeyForSendBack(
@@ -668,17 +711,19 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
         workoutSnapshot: _completedWorkoutSnapshot,
         message: isEs
             ? '¡Tu turno! Te devuelvo el workout.'
-            : 'Your turn — sending one back!',
+            : context.tr("Your turn — sending one back!"),
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             result.created
-                ? (isEs ? 'Workout enviado de vuelta.' : 'Workout sent back.')
+                ? (isEs
+                    ? 'Workout enviado de vuelta.'
+                    : context.tr("Workout sent back."))
                 : (isEs
                     ? 'Ese workout ya fue enviado.'
-                    : 'That workout was already sent.'),
+                    : context.tr("That workout was already sent.")),
           ),
         ),
       );
@@ -693,6 +738,7 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
   }
 
   void _startOvertime(BuildContext context) {
+    unawaited(AppInteractionFeedback.overtimeSelected());
     final preset = defaultOvertimeWorkoutPreset;
     final difficulty = _intervalForDifficulty(preset.recommendedDifficulty);
     final notifier = ref.read(drillConfigProvider.notifier);
@@ -709,6 +755,437 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
 
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const DrillRunnerScreen()),
+    );
+  }
+}
+
+class _SummaryPrimaryActions extends StatelessWidget {
+  final bool isEs;
+  final bool sharing;
+  final VoidCallback onShare;
+  final VoidCallback onHome;
+
+  const _SummaryPrimaryActions({
+    required this.isEs,
+    required this.sharing,
+    required this.onShare,
+    required this.onHome,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final placeSideBySide = constraints.maxWidth >= 250 && textScale <= 1.6;
+        final share = _shareButton(context, compact: placeSideBySide);
+        final home = _homeButton(context, compact: placeSideBySide);
+
+        if (!placeSideBySide) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              share,
+              const SizedBox(height: 10),
+              home,
+            ],
+          );
+        }
+
+        return Row(
+          key: const Key('summary-primary-actions-row'),
+          children: [
+            Expanded(child: share),
+            const SizedBox(width: 10),
+            Expanded(child: home),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _shareButton(BuildContext context, {required bool compact}) {
+    return FilledButton.tonal(
+      key: const Key('share-workout-button'),
+      onPressed: sharing ? null : onShare,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 16),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (sharing)
+              const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              const Icon(Icons.ios_share, size: 20),
+            const SizedBox(width: 7),
+            Text(
+              isEs ? 'COMPARTIR WORKOUT' : context.tr("SHARE WORKOUT"),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _homeButton(BuildContext context, {required bool compact}) {
+    return OutlinedButton(
+      key: const Key('back-home-button'),
+      onPressed: onHome,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 16),
+        side: BorderSide(color: Theme.of(context).primaryColor),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.home_outlined, size: 20),
+            const SizedBox(width: 7),
+            Text(
+              isEs ? 'VOLVER AL INICIO' : context.tr("BACK TO HOME"),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AnimatedCaloriesCard extends StatefulWidget {
+  final double burned;
+  final String lang;
+
+  const _AnimatedCaloriesCard({
+    required this.burned,
+    required this.lang,
+  });
+
+  @override
+  State<_AnimatedCaloriesCard> createState() => _AnimatedCaloriesCardState();
+}
+
+class _AnimatedCaloriesCardState extends State<_AnimatedCaloriesCard>
+    with TickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final AnimationController _flameController;
+  late final Animation<double> _cardScale;
+  late final Animation<double> _fireEntrance;
+  late final Animation<double> _countAnimation;
+  late final Animation<double> _celebrationPulse;
+  late final Animation<double> _flameFlicker;
+  late final Animation<double> _flameSway;
+  late final Animation<double> _flameGlow;
+  Timer? _startTimer;
+  bool _hasConfiguredAnimation = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 2200),
+      vsync: this,
+    );
+    _flameController = AnimationController(
+      duration: const Duration(milliseconds: 920),
+      vsync: this,
+    );
+    _cardScale = Tween<double>(begin: 0.9, end: 1).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0, 0.3, curve: Curves.easeOutBack),
+      ),
+    );
+    _fireEntrance = Tween<double>(begin: 0.5, end: 1).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.05, 0.38, curve: Curves.elasticOut),
+      ),
+    );
+    _countAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.08, 0.6, curve: Curves.easeOutCubic),
+    );
+    _celebrationPulse = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: ConstantTween<double>(1),
+        weight: 62,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1, end: 1.13).chain(
+          CurveTween(curve: Curves.easeOut),
+        ),
+        weight: 8,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.13, end: 1).chain(
+          CurveTween(curve: Curves.easeInOut),
+        ),
+        weight: 10,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1, end: 1.09).chain(
+          CurveTween(curve: Curves.easeOut),
+        ),
+        weight: 7,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.09, end: 1).chain(
+          CurveTween(curve: Curves.easeInOut),
+        ),
+        weight: 13,
+      ),
+    ]).animate(_controller);
+    _flameFlicker = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.09), weight: 18),
+      TweenSequenceItem(tween: Tween(begin: 1.09, end: 0.96), weight: 15),
+      TweenSequenceItem(tween: Tween(begin: 0.96, end: 1.05), weight: 22),
+      TweenSequenceItem(tween: Tween(begin: 1.05, end: 0.99), weight: 17),
+      TweenSequenceItem(tween: Tween(begin: 0.99, end: 1.0), weight: 28),
+    ]).animate(CurvedAnimation(
+      parent: _flameController,
+      curve: Curves.easeInOut,
+    ));
+    _flameSway = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: -0.018, end: 0.014), weight: 30),
+      TweenSequenceItem(tween: Tween(begin: 0.014, end: -0.009), weight: 28),
+      TweenSequenceItem(tween: Tween(begin: -0.009, end: 0.018), weight: 22),
+      TweenSequenceItem(tween: Tween(begin: 0.018, end: -0.018), weight: 20),
+    ]).animate(CurvedAnimation(
+      parent: _flameController,
+      curve: Curves.easeInOut,
+    ));
+    _flameGlow = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.35, end: 0.85), weight: 26),
+      TweenSequenceItem(tween: Tween(begin: 0.85, end: 0.45), weight: 24),
+      TweenSequenceItem(tween: Tween(begin: 0.45, end: 0.72), weight: 22),
+      TweenSequenceItem(tween: Tween(begin: 0.72, end: 0.35), weight: 28),
+    ]).animate(CurvedAnimation(
+      parent: _flameController,
+      curve: Curves.easeInOut,
+    ));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hasConfiguredAnimation) return;
+    _hasConfiguredAnimation = true;
+
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+      _flameController.value = 0;
+      return;
+    }
+
+    _startTimer = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      _controller.forward();
+      _flameController.repeat();
+    });
+  }
+
+  @override
+  void dispose() {
+    _startTimer?.cancel();
+    _controller.dispose();
+    _flameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([_controller, _flameController]),
+      builder: (context, child) {
+        final pulse = _celebrationPulse.value;
+        final displayedCalories =
+            (widget.burned * _countAnimation.value).round();
+        final glowStrength = ((pulse - 1) / 0.13).clamp(0.0, 1.0);
+
+        return Transform.scale(
+          scale: _cardScale.value,
+          child: Card(
+            elevation: 8 + (4 * glowStrength),
+            shadowColor: AppBrandColors.gold.withValues(
+              alpha: 0.4 + (0.25 * glowStrength),
+            ),
+            color: AppBrandColors.goldLight,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: 24,
+                horizontal: 40,
+              ),
+              child: Column(
+                children: [
+                  _buildAnimatedFlame(pulse),
+                  const SizedBox(height: 8),
+                  Transform.scale(
+                    scale: pulse,
+                    child: Text(
+                      '$displayedCalories',
+                      style: const TextStyle(
+                        fontSize: 56,
+                        fontWeight: FontWeight.w900,
+                        color: AppBrandColors.red,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    widget.lang == 'es'
+                        ? 'CALORIAS QUEMADAS'
+                        : context.tr("CALORIES BURNED"),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppBrandColors.goldDark,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildAnimatedFlame(double celebrationPulse) {
+    final animationsDisabled = MediaQuery.disableAnimationsOf(context);
+    final entrance = _fireEntrance.value;
+    final flicker = animationsDisabled ? 1.0 : _flameFlicker.value;
+    final sway = animationsDisabled ? 0.0 : _flameSway.value;
+    final glow = animationsDisabled ? 0.45 : _flameGlow.value;
+    final emberProgress = _flameController.value;
+
+    return SizedBox(
+      width: 86,
+      height: 70,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
+        children: [
+          if (!animationsDisabled) ...[
+            _FlameEmber(
+              progress: emberProgress,
+              phase: 0,
+              horizontalOffset: -21,
+              color: AppBrandColors.red,
+            ),
+            _FlameEmber(
+              progress: emberProgress,
+              phase: 0.34,
+              horizontalOffset: 20,
+              color: AppBrandColors.goldDark,
+            ),
+            _FlameEmber(
+              progress: emberProgress,
+              phase: 0.67,
+              horizontalOffset: 5,
+              color: AppBrandColors.gold,
+            ),
+          ],
+          Transform.translate(
+            offset: Offset(0, -3 * (flicker - 0.96)),
+            child: Transform.rotate(
+              angle: sway,
+              child: Transform.scale(
+                scaleX: entrance * celebrationPulse * (2 - flicker),
+                scaleY: entrance * celebrationPulse * flicker,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppBrandColors.red.withValues(
+                          alpha: 0.18 + (0.28 * glow),
+                        ),
+                        blurRadius: 14 + (12 * glow),
+                        spreadRadius: 1 + (3 * glow),
+                      ),
+                    ],
+                  ),
+                  child: const Stack(
+                    alignment: Alignment.bottomCenter,
+                    children: [
+                      Icon(
+                        Icons.local_fire_department_rounded,
+                        color: AppBrandColors.red,
+                        size: 58,
+                      ),
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 5),
+                        child: Icon(
+                          Icons.local_fire_department_rounded,
+                          color: AppBrandColors.gold,
+                          size: 31,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FlameEmber extends StatelessWidget {
+  final double progress;
+  final double phase;
+  final double horizontalOffset;
+  final Color color;
+
+  const _FlameEmber({
+    required this.progress,
+    required this.phase,
+    required this.horizontalOffset,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final localProgress = (progress + phase) % 1;
+    final opacity = (1 - localProgress).clamp(0.0, 1.0);
+    final size = 3.0 + (2 * (1 - localProgress));
+
+    return Positioned(
+      bottom: 34 + (30 * localProgress),
+      child: Transform.translate(
+        offset: Offset(horizontalOffset * (0.65 + (0.35 * localProgress)), 0),
+        child: Opacity(
+          opacity: opacity,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.55),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
+            child: SizedBox.square(dimension: size),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -758,7 +1235,7 @@ class _NextChaseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isEs = lang == 'es';
     final remaining = _badgeRemaining(badge);
-    final unit = _badgeUnit(badge);
+    final unit = _badgeUnit(context, badge);
 
     return Container(
       width: double.infinity,
@@ -777,7 +1254,7 @@ class _NextChaseCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  isEs ? 'Siguiente persecucion' : 'Next Chase',
+                  isEs ? 'Siguiente persecucion' : context.tr("Next Chase"),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: AppBrandColors.white,
                         fontWeight: FontWeight.w900,
@@ -789,22 +1266,26 @@ class _NextChaseCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             isEs
-                ? 'Completaste $calloutsCompleted comandos. Faltan $remaining $unit para ${badge.displayTitle}.'
-                : 'You completed $calloutsCompleted callouts. $remaining $unit to ${badge.displayTitle}.',
+                ? 'Completaste $calloutsCompleted comandos. Faltan $remaining $unit para ${context.tr(badge.displayTitle)}.'
+                : context.tr("You completed {0} callouts. {1} {2} to {3}.",
+                    args: [
+                        calloutsCompleted,
+                        remaining,
+                        unit,
+                        context.tr(badge.displayTitle)
+                      ]),
             style: TextStyle(
               color: AppBrandColors.white.withValues(alpha: 0.78),
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: badge.completionRatio,
-              minHeight: 8,
-              backgroundColor: AppBrandColors.white.withValues(alpha: 0.16),
-              valueColor: const AlwaysStoppedAnimation(AppBrandColors.gold),
-            ),
+          WorkoutProgressBar(
+            value: badge.completionRatio,
+            minHeight: 8,
+            color: AppBrandColors.gold,
+            backgroundColor: AppBrandColors.white.withValues(alpha: 0.16),
+            animationDelay: const Duration(milliseconds: 420),
           ),
         ],
       ),
@@ -823,18 +1304,20 @@ int _badgeRemaining(Badge badge) {
   return (badge.targetProgress - badge.currentProgress).clamp(0, 1 << 30);
 }
 
-String _badgeUnit(Badge badge) {
+String _badgeUnit(BuildContext context, Badge badge) {
   final remaining = _badgeRemaining(badge);
   final plural = remaining == 1 ? '' : 's';
-  if (badge.category == BadgeCategory.streak) return 'day$plural';
+  if (badge.category == BadgeCategory.streak) {
+    return context.tr("day{0}", args: [plural]);
+  }
   if (badge.category == BadgeCategory.social) {
     if (badge.iconName == 'partner' || badge.iconName == 'crew') {
-      return 'week$plural';
+      return context.tr("week{0}", args: [plural]);
     }
     if (badge.iconName == 'relay' || badge.iconName == 'friend_workout') {
-      return 'day$plural';
+      return context.tr("day{0}", args: [plural]);
     }
-    return 'point$plural';
+    return context.tr("point{0}", args: [plural]);
   }
   if (badge.category == BadgeCategory.timedMastery ||
       badge.iconName == 'timer' ||
@@ -842,10 +1325,19 @@ String _badgeUnit(Badge badge) {
       badge.iconName == 'hand_fight' ||
       badge.iconName == 'high_knees' ||
       badge.iconName == 'foot_fire') {
-    return 'minute$plural';
+    return context.tr("minute{0}", args: [plural]);
   }
-  if (badge.category == BadgeCategory.grind) return 'workout$plural';
-  if (badge.category == BadgeCategory.flex) return 'bonus workout$plural';
-  if (badge.category == BadgeCategory.combo) return 'session$plural';
-  return 'rep$plural';
+  if (badge.iconName == 'calories') {
+    return context.tr("calorie{0}", args: [plural]);
+  }
+  if (badge.category == BadgeCategory.grind) {
+    return context.tr("workout{0}", args: [plural]);
+  }
+  if (badge.category == BadgeCategory.flex) {
+    return context.tr("bonus workout{0}", args: [plural]);
+  }
+  if (badge.category == BadgeCategory.combo) {
+    return context.tr("session{0}", args: [plural]);
+  }
+  return context.tr("rep{0}", args: [plural]);
 }

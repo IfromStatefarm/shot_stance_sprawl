@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/app_text.dart';
 import '../../../../app_theme.dart';
 import '../../providers.dart';
 
@@ -41,7 +42,7 @@ class AddNewCalloutTile extends ConsumerWidget {
 
     return Semantics(
       button: true,
-      label: isEs ? 'Agregar nuevo comando' : 'Add new callout',
+      label: isEs ? 'Agregar nuevo comando' : context.tr("Add new callout"),
       child: Card(
         margin: compact ? EdgeInsets.zero : null,
         clipBehavior: Clip.antiAlias,
@@ -63,7 +64,7 @@ class AddNewCalloutTile extends ConsumerWidget {
                 child: Image.asset(
                   _addNewIconAsset,
                   fit: BoxFit.cover,
-                  semanticLabel: isEs ? 'Agregar nuevo' : 'Add new',
+                  semanticLabel: isEs ? 'Agregar nuevo' : context.tr("Add new"),
                 ),
               ),
               Positioned.fill(
@@ -143,7 +144,7 @@ class HomeCalloutTile extends ConsumerWidget {
     final proPurchase = ref.watch(proPurchaseProvider);
     final lang = ref.watch(languageProvider);
     final buttonStyle = ref.watch(calloutButtonStyleProvider);
-    final displayName = lang == 'es' ? callout.nameEs : callout.nameEn;
+    final displayName = callout.localizedName(lang);
     final iconAsset = buttonStyle == CalloutButtonStyle.modern
         ? _calloutIconAssets[callout.id]
         : null;
@@ -202,7 +203,8 @@ class HomeCalloutTile extends ConsumerWidget {
                         SnackBar(
                           content: Text(
                             proPurchase.errorMessage ??
-                                'Snap & Go Coach Mode is loading. Try again in a moment.',
+                                context.tr(
+                                    "Snap & Go Coach Mode is loading. Try again in a moment."),
                           ),
                         ),
                       );
@@ -252,7 +254,7 @@ class HomeCalloutTile extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        '${currentDuration}s',
+                        context.tr("{0}s", args: [currentDuration]),
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -286,9 +288,10 @@ class HomeCalloutTile extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'Select Duration',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  Text(
+                    context.tr("Select Duration"),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 18),
                   ),
                   const SizedBox(height: 20),
                   Wrap(
@@ -298,7 +301,7 @@ class HomeCalloutTile extends ConsumerWidget {
                     children: [5, 15, 30, 45, 60].map((val) {
                       final isSelected = val == current;
                       return ChoiceChip(
-                        label: Text('${val}s'),
+                        label: Text(context.tr("{0}s", args: [val])),
                         selected: isSelected,
                         onSelected: (_) {
                           ref
@@ -402,7 +405,7 @@ class _TextCalloutButtonContent extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           Text(
-            enabled ? 'ON' : 'OFF',
+            enabled ? context.tr("ON") : context.tr("OFF"),
             style: TextStyle(
               fontSize: 10,
               color: enabled ? AppBrandColors.red : Colors.grey,

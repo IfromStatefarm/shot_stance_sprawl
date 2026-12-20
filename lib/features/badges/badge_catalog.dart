@@ -318,6 +318,32 @@ abstract final class BadgeCatalog {
     ];
   }
 
+  static List<BadgeDefinition> _calorieBadges() {
+    const data = [
+      ('first_flame', 'First Flame', 100, BadgeTier.bronze),
+      ('heat_check', 'Heat Check', 500, BadgeTier.silver),
+      ('one_k_club', '1K Calorie Club', 1000, BadgeTier.gold),
+      ('mat_melter', 'Mat Melter', 2500, BadgeTier.platinum),
+      ('burning_season', 'Burning Season', 5000, BadgeTier.blackBelt),
+      ('inferno', 'Inferno', 10000, BadgeTier.legend),
+    ];
+
+    return [
+      for (final item in data)
+        _badge(
+          id: 'calories_${item.$1}',
+          title: item.$2,
+          description:
+              'Burn an estimated ${_fmt(item.$3)} calories across workouts.',
+          category: BadgeCategory.grind,
+          tier: item.$4,
+          target: item.$3,
+          metricKey: 'calories.total',
+          iconName: 'calories',
+        ),
+    ];
+  }
+
   static List<BadgeDefinition> _overtimeBadges() {
     return [
       _badge(

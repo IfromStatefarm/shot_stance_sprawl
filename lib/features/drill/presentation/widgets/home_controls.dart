@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_text.dart';
 import '../../../../app_theme.dart';
 
 class HomeVideoToggle extends StatelessWidget {
@@ -20,7 +21,7 @@ class HomeVideoToggle extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          isEs ? 'GRABAR VIDEO' : 'RECORD VIDEO',
+          isEs ? 'GRABAR VIDEO' : context.tr("RECORD VIDEO"),
           style: const TextStyle(
             fontWeight: FontWeight.bold,
             color: Colors.grey,
@@ -80,7 +81,7 @@ class HomeDifficultyControl extends StatelessWidget {
             const Icon(Icons.speed, size: 20, color: Colors.grey),
             const SizedBox(width: 8),
             Text(
-              isEs ? 'Dificultad:' : 'Difficulty:',
+              isEs ? 'Dificultad:' : context.tr("Difficulty:"),
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const Spacer(),
@@ -135,12 +136,12 @@ class HomeDurationControl extends StatelessWidget {
             const Icon(Icons.timer, size: 20, color: Colors.grey),
             const SizedBox(width: 8),
             Text(
-              isEs ? 'DuraciÃ³n:' : 'Duration:',
+              isEs ? 'DuraciÃ³n:' : context.tr("Duration:"),
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const Spacer(),
             Text(
-              '${value.round()} min',
+              context.tr("{0} min", args: [value.round()]),
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
@@ -149,16 +150,17 @@ class HomeDurationControl extends StatelessWidget {
           ],
         ),
         if (showFreeVideoDurationHint)
-          const Padding(
-            padding: EdgeInsets.only(top: 6),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(width: 28),
+                const SizedBox(width: 28),
                 Expanded(
                   child: Text(
-                    'Coach Mode unlocks longer videos, or toggle recording for longer drills',
-                    style: TextStyle(
+                    context.tr(
+                        "Coach Mode unlocks longer videos, or toggle recording for longer drills"),
+                    style: const TextStyle(
                       color: AppBrandColors.goldDark,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -174,7 +176,7 @@ class HomeDurationControl extends StatelessWidget {
           min: 1,
           max: maxMinutes.toDouble(),
           divisions: maxMinutes - 1,
-          label: '${value.round()} min',
+          label: context.tr("{0} min", args: [value.round()]),
           onChangeStart: (_) {
             if (isLocked) onLockedInteraction();
           },

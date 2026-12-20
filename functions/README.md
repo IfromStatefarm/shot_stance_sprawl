@@ -16,7 +16,9 @@ its members and invalidates its code.
 For local integration tests, run the Auth, Firestore, Functions, and Storage
 emulators together. `npm run test:team` exercises photo upload, team roles,
 code behavior, and teammate workout sharing. `npm run test:rules` tests the
-Firestore access boundary.
+Firestore access boundary. Run `npm run test:integration` from this directory
+to execute every emulator-backed suite sequentially with isolated emulator
+state.
 
 ## App Check
 

@@ -1,6 +1,9 @@
 export 'completed_workout_share.dart';
 export 'daily_mission_share.dart';
+export 'friend_discovery_screen.dart';
+export 'presentation/social_activity_view.dart';
 export 'team_sheet.dart';
+export 'presentation/team_avatar.dart';
 export 'models/shared_workout_inbox_models.dart';
 export 'models/social_push_notification.dart';
 export 'send_workout_to_friends_sheet.dart';

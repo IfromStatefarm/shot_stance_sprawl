@@ -102,6 +102,7 @@ exports.exportAccountData = onCall(
         crewProgressAsQualifiedMember,
         reportsAsReporter,
         reportsAsReportedUser,
+        badgeAchievements,
       ] = await Promise.all([
         profileRef.get(),
         profileRef.collection("privateData").doc("account").get(),
@@ -123,6 +124,7 @@ exports.exportAccountData = onCall(
             .where("qualifiedMemberUids", "array-contains", uid).get(),
         db.collection("userReports").where("reporterUid", "==", uid).get(),
         db.collection("userReports").where("reportedUid", "==", uid).get(),
+        db.collection("badgeAchievements").doc(uid).get(),
       ]);
       const teamMembership = await profileRef.collection("privateData")
           .doc("team").get();
@@ -151,6 +153,7 @@ exports.exportAccountData = onCall(
             crewProgressAsQualifiedMember),
         userReports: recordsFromSnapshots(
             reportsAsReporter, reportsAsReportedUser),
+        badgeAchievements: badgeAchievements.data() || null,
         teamMembership: teamMembership.data() || null,
         team: team?.data() || null,
         teamAccessCode: teamAccess?.data()?.code || null,
@@ -171,6 +174,7 @@ exports.deleteAccountData = onCall(
       }
 
       await removeAccountFromTeam(uid);
+      await removeBadgeAchievements(uid);
       await getStorage().bucket().deleteFiles({
         prefix: `teamPhotoUploads/${uid}/`,
       });
@@ -257,6 +261,9 @@ exports.deleteAccountData = onCall(
 Object.assign(exports, require("./social"));
 const {removeAccountFromTeam, ...teamCallables} = require("./team");
 Object.assign(exports, teamCallables);
+const {removeBadgeAchievements, ...badgeCallables} = require("./badges");
+delete badgeCallables._test;
+Object.assign(exports, badgeCallables);
 const {_test: subscriptionTestHelpers, ...subscriptionFunctions} =
   require("./subscriptions");
 Object.assign(exports, subscriptionFunctions);

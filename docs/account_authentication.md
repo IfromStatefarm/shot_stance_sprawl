@@ -53,7 +53,7 @@ deploy Functions and Firestore rules using the explicit project alias.
 
 Google Play also requires a deletion path that works without the installed app.
 Publish `web/account-deletion/index.html` at
-`https://keepkidswrestling.com/Snap-and-go/account-deletion`; its email link lets a user
+`https://keepkidswrestling.com/snap-and-go/account-deletion`; its email link lets a user
 start a verified deletion request without signing in or reinstalling Snap & Go.
 
 Use the Emulator Suite first:
@@ -63,7 +63,7 @@ firebase use dev
 firebase emulators:start --only auth,firestore,functions
 ```
 
-For a release, host the `/Snap-and-go/invite` landing route and configure
+For a release, host the `/snap-and-go/invite` landing route and configure
 Android App Links and iOS Universal Links for the production web domain. The
 in-app QR flow already uses the registered `snapandgo://friend/<username>`
 scheme; the HTTPS landing route is intentionally not claimed until its domain

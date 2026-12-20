@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_text.dart';
 import '../account/account.dart';
 import 'team_sheet.dart';
 import 'social_models.dart';
@@ -169,13 +170,14 @@ class _WorkoutShareSheetState extends ConsumerState<WorkoutShareSheet> {
                 }),
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText:
-                      widget.isEs ? 'Buscar integrantes' : 'Search teammates',
+                  hintText: widget.isEs
+                      ? 'Buscar integrantes'
+                      : context.tr("Search teammates"),
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _query.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: widget.isEs ? 'Borrar' : 'Clear',
+                          tooltip: widget.isEs ? 'Borrar' : context.tr("Clear"),
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _query = '');
@@ -192,7 +194,7 @@ class _WorkoutShareSheetState extends ConsumerState<WorkoutShareSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      widget.isEs ? 'DESTINATARIOS' : 'RECIPIENTS',
+                      widget.isEs ? 'DESTINATARIOS' : context.tr("RECIPIENTS"),
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
                   ),
@@ -203,8 +205,12 @@ class _WorkoutShareSheetState extends ConsumerState<WorkoutShareSheet> {
                     child: Text(
                       visibleSelectionTarget > 0 &&
                               selectedVisibleCount >= visibleSelectionTarget
-                          ? (widget.isEs ? 'Quitar todos' : 'Clear all')
-                          : (widget.isEs ? 'Elegir todos' : 'Select all'),
+                          ? (widget.isEs
+                              ? 'Quitar todos'
+                              : context.tr("Clear all"))
+                          : (widget.isEs
+                              ? 'Elegir todos'
+                              : context.tr("Select all")),
                     ),
                   ),
                 ],
@@ -234,7 +240,7 @@ class _WorkoutShareSheetState extends ConsumerState<WorkoutShareSheet> {
                           : () => showTeamSheet(context, ref),
                       icon: const Icon(Icons.groups_outlined),
                       label: Text(
-                        widget.isEs ? 'Mi equipo' : 'My Team',
+                        widget.isEs ? 'Mi equipo' : context.tr("My Team"),
                       ),
                     ),
                   ),
@@ -255,7 +261,8 @@ class _WorkoutShareSheetState extends ConsumerState<WorkoutShareSheet> {
                       label: Text(
                         widget.isEs
                             ? 'Enviar (${_selectedRecipientIds.length})'
-                            : 'Send (${_selectedRecipientIds.length})',
+                            : context.tr("Send ({0})",
+                                args: [_selectedRecipientIds.length]),
                       ),
                     ),
                   ),
@@ -267,7 +274,7 @@ class _WorkoutShareSheetState extends ConsumerState<WorkoutShareSheet> {
               child: TextButton(
                 onPressed:
                     _bulkSending ? null : () => Navigator.of(context).pop(),
-                child: Text(widget.isEs ? 'Listo' : 'Done'),
+                child: Text(widget.isEs ? 'Listo' : context.tr("Done")),
               ),
             ),
           ],
@@ -293,8 +300,8 @@ class _WorkoutShareSheetState extends ConsumerState<WorkoutShareSheet> {
         icon: Icons.cloud_off_outlined,
         message: widget.isEs
             ? 'No se pudieron cargar tus integrantes.'
-            : 'Could not load your teammates.',
-        buttonLabel: widget.isEs ? 'Reintentar' : 'Retry',
+            : context.tr("Could not load your teammates."),
+        buttonLabel: widget.isEs ? 'Reintentar' : context.tr("Retry"),
         onPressed: () {
           ref.invalidate(teamMembershipProvider);
           ref.invalidate(currentTeamProvider);
@@ -307,8 +314,8 @@ class _WorkoutShareSheetState extends ConsumerState<WorkoutShareSheet> {
         icon: Icons.sync_problem_outlined,
         message: widget.isEs
             ? 'No se pudieron cargar los perfiles.'
-            : 'Could not load teammate profiles.',
-        buttonLabel: widget.isEs ? 'Reintentar' : 'Retry',
+            : context.tr("Could not load teammate profiles."),
+        buttonLabel: widget.isEs ? 'Reintentar' : context.tr("Retry"),
         onPressed: () => _reloadProfiles(memberIds),
       );
     }
@@ -317,8 +324,8 @@ class _WorkoutShareSheetState extends ConsumerState<WorkoutShareSheet> {
         icon: Icons.group_add_outlined,
         message: widget.isEs
             ? 'Crea un equipo o invita integrantes para enviar workouts.'
-            : 'Create a team or invite teammates to send workouts.',
-        buttonLabel: widget.isEs ? 'Mi equipo' : 'My Team',
+            : context.tr("Create a team or invite teammates to send workouts."),
+        buttonLabel: widget.isEs ? 'Mi equipo' : context.tr("My Team"),
         onPressed: () => showTeamSheet(context, ref),
       );
     }
@@ -327,8 +334,9 @@ class _WorkoutShareSheetState extends ConsumerState<WorkoutShareSheet> {
         icon: Icons.search_off,
         message: widget.isEs
             ? 'Ningún integrante coincide con tu búsqueda.'
-            : 'No teammates match your search.',
-        buttonLabel: widget.isEs ? 'Borrar busqueda' : 'Clear search',
+            : context.tr("No teammates match your search."),
+        buttonLabel:
+            widget.isEs ? 'Borrar busqueda' : context.tr("Clear search"),
         onPressed: () {
           _searchController.clear();
           setState(() => _query = '');
@@ -447,8 +455,8 @@ class _WorkoutShareSheetState extends ConsumerState<WorkoutShareSheet> {
             widget.isEs
                 ? 'Puedes enviar a un maximo de '
                     '$workoutShareRecipientLimit integrantes a la vez.'
-                : 'You can send to at most $workoutShareRecipientLimit '
-                    'teammates at once.',
+                : context.tr("You can send to at most {0} teammates at once.",
+                    args: [workoutShareRecipientLimit]),
           ),
         ),
       );
@@ -543,8 +551,10 @@ class _WorkoutShareSheetState extends ConsumerState<WorkoutShareSheet> {
             content: Text(
               widget.isEs
                   ? 'Workout enviado a ${recipientIds.length} destinatarios.'
-                  : 'Workout sent to ${recipientIds.length} '
-                      'recipient${recipientIds.length == 1 ? '' : 's'}.',
+                  : context.tr("Workout sent to {0} recipient{1}.", args: [
+                      recipientIds.length,
+                      recipientIds.length == 1 ? '' : 's'
+                    ]),
             ),
           ),
         );
@@ -611,7 +621,11 @@ class _WorkoutShareHeader extends StatelessWidget {
                 Text(
                   isEs
                       ? '$minutes min · Nivel ${snapshot.difficulty} · ${snapshot.enabledCalloutIds.length} comandos'
-                      : '$minutes min · Level ${snapshot.difficulty} · ${snapshot.enabledCalloutIds.length} callouts',
+                      : context.tr("{0} min · Level {1} · {2} callouts", args: [
+                          minutes,
+                          snapshot.difficulty,
+                          snapshot.enabledCalloutIds.length
+                        ]),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall,
@@ -620,7 +634,7 @@ class _WorkoutShareHeader extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: isEs ? 'Cerrar' : 'Close',
+            tooltip: isEs ? 'Cerrar' : context.tr("Close"),
             onPressed: onClose,
             icon: const Icon(Icons.close),
           ),
@@ -665,7 +679,7 @@ class _RecipientTile extends StatelessWidget {
         children: [
           _RecipientStateIcon(state: state),
           const SizedBox(width: 5),
-          Text(_recipientStateLabel(state, isEs)),
+          Text(_recipientStateLabel(context, state, isEs)),
           if (profile.username != null) ...[
             const SizedBox(width: 7),
             Flexible(
@@ -754,15 +768,20 @@ class _SheetMessage extends StatelessWidget {
   }
 }
 
-String _recipientStateLabel(WorkoutRecipientState state, bool isEs) {
+String _recipientStateLabel(
+    BuildContext context, WorkoutRecipientState state, bool isEs) {
   return switch (state) {
-    WorkoutRecipientState.notSent => isEs ? 'No enviado' : 'Not sent',
-    WorkoutRecipientState.sending => isEs ? 'Enviando' : 'Sending',
-    WorkoutRecipientState.sent => isEs ? 'Enviado' : 'Sent',
-    WorkoutRecipientState.accepted => isEs ? 'Aceptado' : 'Accepted',
-    WorkoutRecipientState.completed => isEs ? 'Completado' : 'Completed',
-    WorkoutRecipientState.declined => isEs ? 'Rechazado' : 'Declined',
-    WorkoutRecipientState.retry => isEs ? 'Reintentar' : 'Retry',
+    WorkoutRecipientState.notSent =>
+      isEs ? 'No enviado' : context.tr("Not sent"),
+    WorkoutRecipientState.sending => isEs ? 'Enviando' : context.tr("Sending"),
+    WorkoutRecipientState.sent => isEs ? 'Enviado' : context.tr("Sent"),
+    WorkoutRecipientState.accepted =>
+      isEs ? 'Aceptado' : context.tr("Accepted"),
+    WorkoutRecipientState.completed =>
+      isEs ? 'Completado' : context.tr("Completed"),
+    WorkoutRecipientState.declined =>
+      isEs ? 'Rechazado' : context.tr("Declined"),
+    WorkoutRecipientState.retry => isEs ? 'Reintentar' : context.tr("Retry"),
   };
 }
 

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import '../../l10n/app_text.dart';
 
 part 'data/workout_preset_catalog.dart';
 
@@ -15,7 +16,10 @@ enum WorkoutPresetCategory {
 }
 
 extension WorkoutPresetCategoryText on WorkoutPresetCategory {
-  String label({required bool isEs}) {
+  String label({required bool isEs, String languageCode = 'en'}) {
+    if (languageCode == 'ru') {
+      return translateAppText(label(isEs: false), languageCode: languageCode);
+    }
     switch (this) {
       case WorkoutPresetCategory.quick:
         return isEs ? 'Rapidos' : 'Quick';
@@ -67,9 +71,12 @@ class WorkoutPreset {
     this.timedCalloutDurations = const {},
   });
 
-  String title({required bool isEs}) => isEs ? titleEs : titleEn;
+  String title({required bool isEs, String languageCode = 'en'}) =>
+      isEs ? titleEs : translateAppText(titleEn, languageCode: languageCode);
 
-  String purpose({required bool isEs}) => isEs ? purposeEs : purposeEn;
+  String purpose({required bool isEs, String languageCode = 'en'}) => isEs
+      ? purposeEs
+      : translateAppText(purposeEn, languageCode: languageCode);
 
   int get recommendedMinutes {
     final rounded = ((minMinutes + maxMinutes) / 2).round();
@@ -83,9 +90,10 @@ class WorkoutPreset {
     return rounded.clamp(minDifficulty, maxDifficulty).toInt();
   }
 
-  String durationLabel({required bool isEs}) {
-    if (minMinutes == maxMinutes) return '$minMinutes min';
-    return '$minMinutes-$maxMinutes min';
+  String durationLabel({required bool isEs, String languageCode = 'en'}) {
+    final unit = languageCode == 'ru' ? 'мин' : 'min';
+    if (minMinutes == maxMinutes) return '$minMinutes $unit';
+    return '$minMinutes-$maxMinutes $unit';
   }
 
   String difficultyLabel({required bool isEs}) {
@@ -93,8 +101,11 @@ class WorkoutPreset {
     return '$minDifficulty-$maxDifficulty';
   }
 
-  String calloutListLabel({required bool isEs}) {
-    return calloutIds.map((id) => calloutNameForId(id, isEs: isEs)).join(', ');
+  String calloutListLabel({required bool isEs, String languageCode = 'en'}) {
+    return calloutIds
+        .map((id) =>
+            calloutNameForId(id, isEs: isEs, languageCode: languageCode))
+        .join(', ');
   }
 
   Map<String, int> resolveTimedCalloutDurations({math.Random? random}) {
@@ -129,8 +140,26 @@ String workoutShareCode(WorkoutPreset preset) {
 String workoutSharingText(
   WorkoutPreset preset, {
   required bool isEs,
+  String languageCode = 'en',
 }) {
   final code = workoutShareCode(preset);
+  if (languageCode == 'ru') {
+    String tr(String text, [List<Object?> args = const []]) =>
+        translateAppText(text, languageCode: languageCode, args: args);
+    return [
+      'Snap & Go',
+      tr('Code: {0}', [code]),
+      tr('Workout: {0}',
+          [preset.title(isEs: false, languageCode: languageCode)]),
+      tr('Duration: {0}',
+          [preset.durationLabel(isEs: false, languageCode: languageCode)]),
+      tr('Difficulty: {0}', [preset.difficultyLabel(isEs: false)]),
+      tr('Moves: {0}',
+          [preset.calloutListLabel(isEs: false, languageCode: languageCode)]),
+      '',
+      tr('Open Snap & Go, tap Workouts, and try this workout.'),
+    ].join('\n');
+  }
   if (isEs) {
     return [
       'Snap & Go Workout',
@@ -156,7 +185,12 @@ String workoutSharingText(
   ].join('\n');
 }
 
-String calloutNameForId(String id, {required bool isEs}) {
+String calloutNameForId(String id,
+    {required bool isEs, String languageCode = 'en'}) {
+  if (languageCode == 'ru') {
+    return translateAppText(calloutNameForId(id, isEs: false),
+        languageCode: languageCode);
+  }
   switch (id) {
     case 'stance':
       return isEs ? 'Postura' : 'Stance';

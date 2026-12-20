@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Badge;
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../l10n/app_text.dart';
 import '../../../app_theme.dart';
 import '../../../core/local_file_storage.dart';
 import '../../account/account.dart';
@@ -21,6 +23,65 @@ import '../workout_presets.dart';
 part 'dashboard/training_dashboard_widgets.dart';
 
 const int _dailyRepGoal = 50;
+
+const _streakStarterPhrasesEn = [
+  'START YOUR JOURNEY',
+  'BUILD YOUR FIRST STREAK',
+  'TAKE THE FIRST STEP',
+  'BEGIN THE GRIND',
+];
+
+const _streakStarterPhrasesEs = [
+  'COMIENZA TU CAMINO',
+  'CREA TU PRIMERA RACHA',
+  'DA EL PRIMER PASO',
+  'COMIENZA LA LUCHA',
+];
+
+const _extraWorkoutPhrasesEn = [
+  'ANOTHER ROUND?',
+  'RUN IT BACK',
+  'STACK ANOTHER WORKOUT',
+  'KEEP THE MOMENTUM GOING',
+];
+
+const _extraWorkoutPhrasesEs = [
+  '¿OTRA RONDA?',
+  'VAMOS DE NUEVO',
+  'SUMA OTRO WORKOUT',
+  'MANTÉN EL IMPULSO',
+];
+
+String progressTrainingCtaLabel({
+  required int streak,
+  required bool completedWorkoutToday,
+  required bool isEs,
+  String languageCode = 'en',
+  DateTime? now,
+}) {
+  if (!completedWorkoutToday && streak > 0) {
+    return isEs
+        ? 'MANTENER LA RACHA'
+        : translateAppText('KEEP THE STREAK ALIVE', languageCode: languageCode);
+  }
+
+  final date = now ?? DateTime.now();
+  final dayIndex = DateTime.utc(date.year, date.month, date.day)
+          .difference(DateTime.utc(2024))
+          .inDays
+          .abs() %
+      4;
+  if (completedWorkoutToday) {
+    return isEs
+        ? _extraWorkoutPhrasesEs[dayIndex]
+        : translateAppText(_extraWorkoutPhrasesEn[dayIndex],
+            languageCode: languageCode);
+  }
+  return isEs
+      ? _streakStarterPhrasesEs[dayIndex]
+      : translateAppText(_streakStarterPhrasesEn[dayIndex],
+          languageCode: languageCode);
+}
 
 class TrainingDashboard extends ConsumerWidget {
   final TrainingProgress progress;
@@ -72,11 +133,13 @@ class TrainingDashboard extends ConsumerWidget {
             onCustomizeDrill: onCustomizeDrill,
           ),
           const SizedBox(height: 20),
-          HomeBadgeChases(isEs: isEs),
-          const SizedBox(height: 20),
           _SectionTitle(
-              text: isEs ? 'Lo que persigues' : 'What you are chasing'),
+              text: isEs
+                  ? 'Lo que persigues'
+                  : context.tr("What you are chasing")),
           const SizedBox(height: 10),
+          const HomeBadgeChases(),
+          const SizedBox(height: 20),
           _ProgressGrid(metrics: _coreProgressMetrics(progress)),
         ],
       ),
@@ -135,18 +198,29 @@ class TrainingProgressView extends ConsumerWidget {
     final spotlightMetrics = _spotlightMasteryMetrics(masteryMetrics);
     final nextBadge = _nextProgressBadge(badges);
     final nextStreakBadge = _nextBadgeInCategory(badges, BadgeCategory.streak);
+    final activeWorkoutDateKeys = <String>{
+      for (final entry in progress.sessionsByDate.entries)
+        if (entry.value > 0) entry.key,
+      for (final entry in progress.repsByDate.entries)
+        if (entry.value > 0) entry.key,
+      for (final entry in badgeState.stats.workoutsByDate.entries)
+        if (entry.value > 0) entry.key,
+    };
 
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
-          _ProgressCommandCenter(
-            todayReps: todayReps,
-            weeklyReps: weekly.totalReps,
-            streak: streak,
-            nextBadge: nextBadge,
-            onStartTraining: onStartTraining,
-            isEs: isEs,
+          _ProgressReveal(
+            key: const Key('progress-command-center-reveal'),
+            child: _ProgressCommandCenter(
+              todayReps: todayReps,
+              streak: streak,
+              activeWorkoutDateKeys: activeWorkoutDateKeys,
+              nextBadge: nextBadge,
+              onStartTraining: onStartTraining,
+              isEs: isEs,
+            ),
           ),
           const SizedBox(height: 16),
           _MomentumStrip(
@@ -157,31 +231,66 @@ class TrainingProgressView extends ConsumerWidget {
             isEs: isEs,
           ),
           const SizedBox(height: 20),
-          _SectionTitle(
-            text: isEs ? 'Tableros de dominio 1,000' : '1,000 Mastery Boards',
+          _ProgressReveal(
+            delay: const Duration(milliseconds: 120),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SectionTitle(
+                  text: isEs
+                      ? 'Tableros de dominio 1,000'
+                      : context.tr("1,000 Mastery Boards"),
+                ),
+                const SizedBox(height: 10),
+                _ProgressGrid(metrics: spotlightMetrics),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          _ProgressGrid(metrics: spotlightMetrics),
           const SizedBox(height: 22),
-          _SectionTitle(
-            text: isEs ? 'Progreso por movimiento' : 'Move-specific progress',
+          _ProgressReveal(
+            delay: const Duration(milliseconds: 140),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SectionTitle(
+                  text: isEs
+                      ? 'Progreso por movimiento'
+                      : context.tr("Move-specific progress"),
+                ),
+                const SizedBox(height: 10),
+                _MoveProgressList(metrics: masteryMetrics),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          _MoveProgressList(metrics: masteryMetrics),
           const SizedBox(height: 20),
-          _StreakSeasonGrid(
-            progress: progress,
-            badgeState: badgeState,
-            nextStreakBadge: nextStreakBadge,
-            weekly: weekly,
-            isEs: isEs,
+          _ProgressReveal(
+            delay: const Duration(milliseconds: 160),
+            child: _StreakSeasonGrid(
+              progress: progress,
+              badgeState: badgeState,
+              nextStreakBadge: nextStreakBadge,
+              weekly: weekly,
+              isEs: isEs,
+            ),
           ),
           const SizedBox(height: 20),
-          _WeeklyStatsPanel(weekly: weekly, isEs: isEs),
+          _ProgressReveal(
+            delay: const Duration(milliseconds: 180),
+            child: _WeeklyStatsPanel(weekly: weekly, isEs: isEs),
+          ),
           const SizedBox(height: 22),
-          _SectionTitle(text: isEs ? 'Badges' : 'Badges'),
-          const SizedBox(height: 10),
-          BadgeProgressSection(isEs: isEs),
+          _ProgressReveal(
+            delay: const Duration(milliseconds: 200),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SectionTitle(
+                    text: isEs ? context.tr("Badges") : context.tr("Badges")),
+                const SizedBox(height: 10),
+                BadgeProgressSection(isEs: isEs),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -190,21 +299,19 @@ class TrainingProgressView extends ConsumerWidget {
 
 class RecordingsView extends ConsumerWidget {
   final bool isEs;
-  final bool recordingEnabled;
-  final ValueChanged<bool> onRecordingChanged;
   final VoidCallback onStartRecordedDrill;
 
   const RecordingsView({
     super.key,
     required this.isEs,
-    required this.recordingEnabled,
-    required this.onRecordingChanged,
     required this.onStartRecordedDrill,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final recordingsAsync = ref.watch(savedRecordingsProvider);
+    final recentlyEarned = ref.watch(recentlyEarnedBadgesProvider);
+    final latestBadge = recentlyEarned.isEmpty ? null : recentlyEarned.first;
 
     return SafeArea(
       child: ListView(
@@ -213,31 +320,28 @@ class RecordingsView extends ConsumerWidget {
           recordingsAsync.when(
             data: (recordings) => _RecordingsHero(
               recordings: recordings,
-              recordingEnabled: recordingEnabled,
+              latestBadge: latestBadge,
               isEs: isEs,
-              onRecordingChanged: onRecordingChanged,
               onStartRecordedDrill: onStartRecordedDrill,
             ),
             loading: () => _RecordingsHero(
               recordings: const [],
-              recordingEnabled: recordingEnabled,
+              latestBadge: latestBadge,
               isEs: isEs,
-              onRecordingChanged: onRecordingChanged,
               onStartRecordedDrill: onStartRecordedDrill,
               loading: true,
             ),
             error: (_, __) => _RecordingsHero(
               recordings: const [],
-              recordingEnabled: recordingEnabled,
+              latestBadge: latestBadge,
               isEs: isEs,
-              onRecordingChanged: onRecordingChanged,
               onStartRecordedDrill: onStartRecordedDrill,
               error: true,
             ),
           ),
           const SizedBox(height: 18),
           _SectionTitle(
-            text: isEs ? 'Videos de review' : 'Saved review videos',
+            text: isEs ? 'Videos de review' : context.tr("Saved review videos"),
           ),
           const SizedBox(height: 10),
           recordingsAsync.when(

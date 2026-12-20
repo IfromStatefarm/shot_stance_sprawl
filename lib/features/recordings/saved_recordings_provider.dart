@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
 
 import '../../core/local_file_storage.dart';
 
@@ -21,6 +22,7 @@ class SavedWorkoutVideo {
   final DateTime createdAt;
   final int durationSeconds;
   final int calloutsCompleted;
+  final String? thumbnailPath;
 
   const SavedWorkoutVideo({
     required this.id,
@@ -28,9 +30,18 @@ class SavedWorkoutVideo {
     required this.createdAt,
     required this.durationSeconds,
     required this.calloutsCompleted,
+    this.thumbnailPath,
   });
 
   Duration get duration => Duration(seconds: durationSeconds);
+
+  String get fileName {
+    final segments = path.split(RegExp(r'[/\\]'));
+    return segments.lastWhere(
+      (segment) => segment.isNotEmpty,
+      orElse: () => id,
+    );
+  }
 
   Map<String, dynamic> toMap() {
     return {
@@ -39,6 +50,7 @@ class SavedWorkoutVideo {
       'createdAt': createdAt.toIso8601String(),
       'durationSeconds': durationSeconds,
       'calloutsCompleted': calloutsCompleted,
+      if (thumbnailPath != null) 'thumbnailPath': thumbnailPath,
     };
   }
 
@@ -53,6 +65,18 @@ class SavedWorkoutVideo {
               DateTime.fromMillisecondsSinceEpoch(0),
       durationSeconds: (map['durationSeconds'] as num?)?.toInt() ?? 0,
       calloutsCompleted: (map['calloutsCompleted'] as num?)?.toInt() ?? 0,
+      thumbnailPath: map['thumbnailPath'] as String?,
+    );
+  }
+
+  SavedWorkoutVideo withThumbnailPath(String? path) {
+    return SavedWorkoutVideo(
+      id: id,
+      path: this.path,
+      createdAt: createdAt,
+      durationSeconds: durationSeconds,
+      calloutsCompleted: calloutsCompleted,
+      thumbnailPath: path,
     );
   }
 }
@@ -88,6 +112,7 @@ class SavedRecordingsNotifier extends AsyncNotifier<List<SavedWorkoutVideo>> {
     );
     await destination.parent.create(recursive: true);
     await source.copy(destination.path);
+    final thumbnailPath = await _createThumbnail(destination.path);
 
     final video = SavedWorkoutVideo(
       id: id,
@@ -95,6 +120,7 @@ class SavedRecordingsNotifier extends AsyncNotifier<List<SavedWorkoutVideo>> {
       createdAt: savedAt,
       durationSeconds: duration.inSeconds,
       calloutsCompleted: calloutsCompleted,
+      thumbnailPath: thumbnailPath,
     );
     final current = [...(state.value ?? await _loadVideos())];
     final next = [video, ...current]..sort(_newestFirst);
@@ -111,6 +137,13 @@ class SavedRecordingsNotifier extends AsyncNotifier<List<SavedWorkoutVideo>> {
         target.path,
         debugLabel: 'Error deleting saved workout video',
       );
+      final thumbnailPath = target.thumbnailPath;
+      if (thumbnailPath != null) {
+        await LocalFileStorage.deleteLocalFileIfExists(
+          thumbnailPath,
+          debugLabel: 'Error deleting saved workout thumbnail',
+        );
+      }
     }
 
     final next = current.where((video) => video.id != id).toList();
@@ -128,13 +161,25 @@ class SavedRecordingsNotifier extends AsyncNotifier<List<SavedWorkoutVideo>> {
       final repository = await _repository();
       final videos = repository.loadVideos();
       final existing = <SavedWorkoutVideo>[];
+      var libraryChanged = false;
       for (final video in videos) {
         if (await LocalFileStorage.localFileExists(video.path)) {
-          existing.add(video);
+          final thumbnailExists = video.thumbnailPath != null &&
+              await LocalFileStorage.localFileExists(video.thumbnailPath!);
+          if (thumbnailExists) {
+            existing.add(video);
+          } else {
+            final thumbnailPath = await _createThumbnail(video.path);
+            existing.add(video.withThumbnailPath(thumbnailPath));
+            libraryChanged =
+                libraryChanged || thumbnailPath != video.thumbnailPath;
+          }
+        } else {
+          libraryChanged = true;
         }
       }
       existing.sort(_newestFirst);
-      if (existing.length != videos.length) {
+      if (libraryChanged || existing.length != videos.length) {
         await repository.saveVideos(existing);
       }
       return existing;
@@ -146,6 +191,26 @@ class SavedRecordingsNotifier extends AsyncNotifier<List<SavedWorkoutVideo>> {
 
   Future<void> _saveVideos(List<SavedWorkoutVideo> videos) async {
     await (await _repository()).saveVideos(videos);
+  }
+
+  Future<String?> _createThumbnail(String videoPath) async {
+    final targetPath = '$videoPath.thumbnail.jpg';
+    try {
+      if (await LocalFileStorage.localFileExists(targetPath)) {
+        return targetPath;
+      }
+      return await VideoThumbnail.thumbnailFile(
+        video: videoPath,
+        thumbnailPath: targetPath,
+        imageFormat: ImageFormat.JPEG,
+        maxWidth: 280,
+        timeMs: 0,
+        quality: 85,
+      );
+    } catch (e) {
+      debugPrint('Error creating saved workout thumbnail: $e');
+      return null;
+    }
   }
 
   static int _newestFirst(SavedWorkoutVideo a, SavedWorkoutVideo b) {

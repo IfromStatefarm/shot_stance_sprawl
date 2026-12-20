@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shot_stance_sprawl/features/compliance/compliance.dart';
+import 'package:shot_stance_sprawl/main.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -53,5 +54,22 @@ void main() {
     expect(find.text('Local training mode'), findsOneWidget);
     expect(find.textContaining('purchases are available only'), findsOneWidget);
     expect(find.textContaining('Local workouts'), findsOneWidget);
+  });
+
+  testWidgets('13-or-older startup advances to onboarding', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(home: StartupPosterScreen()),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pumpAndSettle();
+    expect(find.text('13 or older'), findsOneWidget);
+
+    await tester.tap(find.text('13 or older'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('What best describes you?'), findsOneWidget);
   });
 }

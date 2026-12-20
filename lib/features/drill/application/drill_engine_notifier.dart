@@ -144,6 +144,7 @@ class DrillEngineNotifier extends Notifier<DrillState>
   Callout? _nextCalloutToPlay;
   DrillConfig? _activeConfig;
   List<Callout> _activeAllCallouts = const [];
+  double _activeWeightLbs = 150;
   int _playbackGeneration = 0;
   Future<void> _cueStopBarrier = Future.value();
 
@@ -266,6 +267,7 @@ class DrillEngineNotifier extends Notifier<DrillState>
     required DrillConfig config,
     required List<Callout> allCallouts,
     required bool isPro,
+    double weightLbs = 150,
     bool playStartWhistle = true,
   }) async {
     if (!_sessions.beginStartGuard()) return;
@@ -296,6 +298,7 @@ class DrillEngineNotifier extends Notifier<DrillState>
       );
       _activeConfig = effectiveConfig;
       _activeAllCallouts = List<Callout>.unmodifiable(allCallouts);
+      _activeWeightLbs = weightLbs;
 
       if (!usePreparedStart) {
         await _audioService.resetPlayers();
@@ -705,6 +708,13 @@ class DrillEngineNotifier extends Notifier<DrillState>
               usedCustomCallouts: usedCustomCallouts,
               usedRecording: config?.videoEnabled ?? false,
               isPro: state.isPro,
+              estimatedCaloriesBurned: config == null
+                  ? 0
+                  : estimateWorkoutCalories(
+                      weightLbs: _activeWeightLbs,
+                      duration: state.elapsed,
+                      intensityMet: config.metValue,
+                    ).round(),
               workoutPresetId: config?.activeWorkoutPresetId,
               seasonTargetDate:
                   ref.read(badgeProgressProvider).stats.seasonTargetDate,
@@ -829,5 +839,6 @@ class DrillEngineNotifier extends Notifier<DrillState>
     _nextCalloutToPlay = null;
     _activeConfig = null;
     _activeAllCallouts = const [];
+    _activeWeightLbs = 150;
   }
 }

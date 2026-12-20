@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_text.dart';
 import '../../app_theme.dart';
 import '../drill/providers.dart';
 import 'onboarding.dart';
@@ -90,7 +91,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
               const SizedBox(height: 28),
               Text(
-                'Build your first drill',
+                context.tr("Build your first drill"),
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: AppBrandColors.red,
                       fontWeight: FontWeight.w900,
@@ -112,7 +113,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   );
                 },
                 child: Text(
-                  _questions[_step],
+                  context.tr(_questions[_step]),
                   key: ValueKey(_step),
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w900,
@@ -133,7 +134,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               Row(
                 children: [
                   IconButton.outlined(
-                    tooltip: 'Back',
+                    tooltip: context.tr("Back"),
                     onPressed:
                         _saving || _step == 0 ? null : () => setState(_back),
                     icon: const Icon(Icons.arrow_back),
@@ -155,7 +156,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               ? Icons.check
                               : Icons.arrow_forward),
                       label: Text(
-                        _step == _questions.length - 1 ? 'Finish' : 'Continue',
+                        _step == _questions.length - 1
+                            ? context.tr("Finish")
+                            : context.tr("Continue"),
                       ),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(54),
@@ -178,7 +181,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           for (final value in OnboardingRole.values)
             _ChoiceTile(
               icon: _roleIcon(value),
-              title: value.label,
+              title: context.tr(value.label),
               selected: _role == value,
               onTap: () => setState(() => _role = value),
             ),
@@ -188,10 +191,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: TextField(
-              decoration: const InputDecoration(
-                labelText: 'Search states',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.tr("Search states"),
+                prefixIcon: const Icon(Icons.search),
+                border: const OutlineInputBorder(),
               ),
               onChanged: (query) => setState(() => _stateSearch = query),
             ),
@@ -210,7 +213,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           for (final value in OnboardingGoal.values)
             _ChoiceTile(
               icon: _goalIcon(value),
-              title: value.label,
+              title: context.tr(value.label),
               selected: _goal == value,
               onTap: () => setState(() => _goal = value),
             ),
@@ -220,7 +223,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           for (final value in OnboardingFocus.values)
             _ChoiceTile(
               icon: _focusIcon(value),
-              title: value.label,
+              title: context.tr(value.label),
               selected: _focus == value,
               onTap: () => setState(() => _focus = value),
             ),
@@ -230,7 +233,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           for (final value in OnboardingPushLevel.values)
             _ChoiceTile(
               icon: _pushIcon(value),
-              title: value.label,
+              title: context.tr(value.label),
               selected: _pushLevel == value,
               onTap: () => setState(() => _pushLevel = value),
             ),
@@ -239,15 +242,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         return [
           _ChoiceTile(
             icon: Icons.notifications_active_outlined,
-            title: 'Yes, remind me',
-            subtitle: 'Snap & Go will ask permission for workout reminders.',
+            title: context.tr("Yes, remind me"),
+            subtitle: context
+                .tr("Snap & Go will ask permission for workout reminders."),
             selected: _workoutReminders == true,
             onTap: () => setState(() => _workoutReminders = true),
           ),
           _ChoiceTile(
             icon: Icons.notifications_off_outlined,
-            title: 'Not now',
-            subtitle: 'You can turn reminders on later in Setup.',
+            title: context.tr("Not now"),
+            subtitle: context.tr("You can turn reminders on later in Setup."),
             selected: _workoutReminders == false,
             onTap: () => setState(() => _workoutReminders = false),
           ),
@@ -291,8 +295,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         SnackBar(
           content: Text(
             granted
-                ? 'Workout reminders are turned on.'
-                : 'Reminders saved, but notification permission is off.',
+                ? context.tr("Workout reminders are turned on.")
+                : context
+                    .tr("Reminders saved, but notification permission is off."),
           ),
         ),
       );

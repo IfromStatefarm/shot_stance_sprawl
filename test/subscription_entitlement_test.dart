@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shot_stance_sprawl/features/billing/pro_purchase.dart';
 import 'package:shot_stance_sprawl/features/billing/data/pro_purchase_repository.dart';
@@ -11,6 +12,67 @@ void main() {
     expect(token, storeAccountToken('firebase-user-123'));
     expect(token, isNot(contains('firebase-user-123')));
     expect(token, isNot(storeAccountToken('another-user')));
+  });
+
+  test('purchase errors never expose internal product identifiers', () {
+    const rawError =
+        'Missing store product: snap_go_pro_monthly. Contact support.';
+
+    final message = userFacingPurchaseError(
+      rawError,
+      fallback: 'Custom callouts require Coach Mode. Try again in a moment.',
+    );
+
+    expect(
+        message, 'Custom callouts require Coach Mode. Try again in a moment.');
+    expect(message, isNot(contains('snap_go_pro_monthly')));
+  });
+
+  test('purchase errors preserve useful user-facing messages', () {
+    expect(
+      userFacingPurchaseError(
+          'Store purchases are unavailable on this device.'),
+      'Store purchases are unavailable on this device.',
+    );
+  });
+
+  test('store transactions are completed only after server verification', () {
+    expect(
+      shouldCompleteVerifiedPurchase(
+        pendingCompletePurchase: true,
+        verificationSucceeded: true,
+      ),
+      isTrue,
+    );
+    expect(
+      shouldCompleteVerifiedPurchase(
+        pendingCompletePurchase: true,
+        verificationSucceeded: false,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldCompleteVerifiedPurchase(
+        pendingCompletePurchase: false,
+        verificationSucceeded: true,
+      ),
+      isFalse,
+    );
+  });
+
+  test('subscription management links target the correct store', () {
+    expect(
+      subscriptionManagementUrl(TargetPlatform.android),
+      contains('play.google.com/store/account/subscriptions'),
+    );
+    expect(
+      subscriptionManagementUrl(TargetPlatform.android),
+      contains('com.snapandgo.shadowwrestling'),
+    );
+    expect(
+      subscriptionManagementUrl(TargetPlatform.iOS),
+      'https://apps.apple.com/account/subscriptions',
+    );
   });
 
   group('SubscriptionEntitlement', () {

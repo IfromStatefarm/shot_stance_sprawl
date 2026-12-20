@@ -188,6 +188,10 @@ class Badge {
   final String? hint;
   final bool isPremium;
   final String iconName;
+  final double? earnedByPercent;
+  final String? progressionId;
+  final int progressionLevel;
+  final int progressionLevelCount;
 
   const Badge({
     required this.id,
@@ -198,6 +202,10 @@ class Badge {
     required this.currentProgress,
     required this.targetProgress,
     required this.iconName,
+    this.earnedByPercent,
+    this.progressionId,
+    this.progressionLevel = 1,
+    this.progressionLevelCount = 1,
     this.unlockedAt,
     this.isSecret = false,
     this.hint,
@@ -205,6 +213,10 @@ class Badge {
   });
 
   bool get isUnlocked => unlockedAt != null;
+
+  bool get isProgression => progressionLevelCount > 1;
+
+  String get progressionKey => progressionId ?? id;
 
   double get completionRatio {
     if (targetProgress <= 0) return isUnlocked ? 1 : 0;
@@ -220,6 +232,51 @@ class Badge {
       return hint ?? 'Keep training to reveal this badge.';
     }
     return description;
+  }
+
+  Badge withEarnedByPercent(double? value) {
+    return Badge(
+      id: id,
+      title: title,
+      description: description,
+      category: category,
+      tier: tier,
+      currentProgress: currentProgress,
+      targetProgress: targetProgress,
+      iconName: iconName,
+      earnedByPercent: value?.clamp(0, 100).toDouble(),
+      progressionId: progressionId,
+      progressionLevel: progressionLevel,
+      progressionLevelCount: progressionLevelCount,
+      unlockedAt: unlockedAt,
+      isSecret: isSecret,
+      hint: hint,
+      isPremium: isPremium,
+    );
+  }
+
+  Badge withProgressionLevel({
+    required int level,
+    required int levelCount,
+  }) {
+    return Badge(
+      id: id,
+      title: title,
+      description: description,
+      category: category,
+      tier: tier,
+      currentProgress: currentProgress,
+      targetProgress: targetProgress,
+      iconName: iconName,
+      earnedByPercent: earnedByPercent,
+      progressionId: progressionId,
+      progressionLevel: level,
+      progressionLevelCount: levelCount,
+      unlockedAt: unlockedAt,
+      isSecret: isSecret,
+      hint: hint,
+      isPremium: isPremium,
+    );
   }
 
   factory Badge.fromDefinition(
@@ -242,6 +299,7 @@ class Badge {
       hint: definition.hint,
       isPremium: definition.isPremium,
       iconName: definition.iconName,
+      progressionId: definition.metricKey,
     );
   }
 }
@@ -257,6 +315,7 @@ class BadgeStats {
   final Map<String, int> overtimeWorkoutsByDate;
   final int totalWorkouts;
   final int totalTrainingSeconds;
+  final int totalCaloriesBurned;
   final int currentStreak;
   final int overtimeWorkoutCount;
   final int currentOvertimeStreak;
@@ -292,6 +351,7 @@ class BadgeStats {
     this.overtimeWorkoutsByDate = const {},
     this.totalWorkouts = 0,
     this.totalTrainingSeconds = 0,
+    this.totalCaloriesBurned = 0,
     this.currentStreak = 0,
     this.overtimeWorkoutCount = 0,
     this.currentOvertimeStreak = 0,
@@ -328,6 +388,7 @@ class BadgeStats {
     Map<String, int>? overtimeWorkoutsByDate,
     int? totalWorkouts,
     int? totalTrainingSeconds,
+    int? totalCaloriesBurned,
     int? currentStreak,
     int? overtimeWorkoutCount,
     int? currentOvertimeStreak,
@@ -367,6 +428,7 @@ class BadgeStats {
           overtimeWorkoutsByDate ?? this.overtimeWorkoutsByDate,
       totalWorkouts: totalWorkouts ?? this.totalWorkouts,
       totalTrainingSeconds: totalTrainingSeconds ?? this.totalTrainingSeconds,
+      totalCaloriesBurned: totalCaloriesBurned ?? this.totalCaloriesBurned,
       currentStreak: currentStreak ?? this.currentStreak,
       overtimeWorkoutCount: overtimeWorkoutCount ?? this.overtimeWorkoutCount,
       currentOvertimeStreak:
@@ -414,6 +476,7 @@ class BadgeStats {
       'overtimeWorkoutsByDate': overtimeWorkoutsByDate,
       'totalWorkouts': totalWorkouts,
       'totalTrainingSeconds': totalTrainingSeconds,
+      'totalCaloriesBurned': totalCaloriesBurned,
       'currentStreak': currentStreak,
       'overtimeWorkoutCount': overtimeWorkoutCount,
       'currentOvertimeStreak': currentOvertimeStreak,
@@ -452,6 +515,7 @@ class BadgeStats {
       overtimeWorkoutsByDate: _decodeIntMap(map['overtimeWorkoutsByDate']),
       totalWorkouts: (map['totalWorkouts'] as num?)?.toInt() ?? 0,
       totalTrainingSeconds: (map['totalTrainingSeconds'] as num?)?.toInt() ?? 0,
+      totalCaloriesBurned: (map['totalCaloriesBurned'] as num?)?.toInt() ?? 0,
       currentStreak: (map['currentStreak'] as num?)?.toInt() ?? 0,
       overtimeWorkoutCount: (map['overtimeWorkoutCount'] as num?)?.toInt() ?? 0,
       currentOvertimeStreak:
@@ -502,6 +566,7 @@ class WorkoutBadgeInput {
   final bool usedCustomCallouts;
   final bool usedRecording;
   final bool isPro;
+  final int estimatedCaloriesBurned;
   final String? workoutPresetId;
   final DateTime? seasonTargetDate;
 
@@ -517,6 +582,7 @@ class WorkoutBadgeInput {
     required this.usedCustomCallouts,
     required this.usedRecording,
     required this.isPro,
+    this.estimatedCaloriesBurned = 0,
     this.workoutPresetId,
     this.seasonTargetDate,
   });

@@ -8,6 +8,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/firebase_bootstrap.dart';
+import '../../l10n/app_text.dart';
+import '../drill/providers.dart' show languageProvider;
 import 'account_models.dart';
 import 'account_repository.dart';
 import 'local_account_data.dart';
@@ -62,6 +64,11 @@ final accountControllerProvider =
 );
 
 class AccountController extends Notifier<AccountActionState> {
+  String _tr(String text, {List<Object?> args = const []}) => translateAppText(
+        text,
+        languageCode: ref.read(languageProvider),
+        args: args,
+      );
   @override
   AccountActionState build() => const AccountActionState();
 
@@ -92,7 +99,7 @@ class AccountController extends Notifier<AccountActionState> {
       await _repository.sendPasswordResetEmail(email);
       state = state.copyWith(
         busy: false,
-        message: 'Password reset email sent.',
+        message: _tr('Password reset email sent.'),
       );
     } catch (error) {
       _fail(error);
@@ -115,8 +122,9 @@ class AccountController extends Notifier<AccountActionState> {
         busy: false,
         localProgressSyncPending: !synced,
         message: synced
-            ? 'Account connected. Your local progress is linked.'
-            : 'Signed in. Local progress will sync when Firebase reconnects.',
+            ? _tr('Account connected. Your local progress is linked.')
+            : _tr(
+                'Signed in. Local progress will sync when Firebase reconnects.'),
       );
     } catch (error) {
       _fail(error);
@@ -144,8 +152,9 @@ class AccountController extends Notifier<AccountActionState> {
       busy: false,
       localProgressSyncPending: !synced,
       message: synced
-          ? 'Local progress is linked.'
-          : 'Progress is still local. Try again when Firebase is reachable.',
+          ? _tr('Local progress is linked.')
+          : _tr(
+              'Progress is still local. Try again when Firebase is reachable.'),
     );
     if (!synced) {
       throw const AccountException(
@@ -161,7 +170,7 @@ class AccountController extends Notifier<AccountActionState> {
       ref.invalidate(accountUsernameProvider);
       state = state.copyWith(
         busy: false,
-        message: '@$username is ready for friend invites.',
+        message: _tr('@{0} is ready for friend invites.', args: [username]),
       );
       return username;
     } catch (error) {
@@ -176,9 +185,10 @@ class AccountController extends Notifier<AccountActionState> {
       state = state.copyWith(
         busy: false,
         message: switch (result) {
-          'already-friends' => 'You are already friends with @$username.',
-          'already-pending' => 'A friend request is already pending.',
-          _ => 'Friend request sent to @$username.',
+          'already-friends' =>
+            _tr('You are already friends with @{0}.', args: [username]),
+          'already-pending' => _tr('A friend request is already pending.'),
+          _ => _tr('Friend request sent to @{0}.', args: [username]),
         },
       );
     } catch (error) {
@@ -207,7 +217,8 @@ class AccountController extends Notifier<AccountActionState> {
         };
       }
       final file = await localData.writeExportFile(remoteData);
-      state = state.copyWith(busy: false, message: 'Data export is ready.');
+      state =
+          state.copyWith(busy: false, message: _tr('Data export is ready.'));
       return file;
     } catch (error) {
       _fail(error);
@@ -232,7 +243,7 @@ class AccountController extends Notifier<AccountActionState> {
       await _repository.deleteAccount();
       ref.invalidate(accountIdentityProvider);
       ref.invalidate(accountUsernameProvider);
-      state = const AccountActionState(message: 'Account deleted.');
+      state = AccountActionState(message: _tr('Account deleted.'));
     } catch (error) {
       _fail(error);
     }
@@ -243,7 +254,7 @@ class AccountController extends Notifier<AccountActionState> {
     try {
       await _repository.signOut();
       ref.invalidate(accountUsernameProvider);
-      state = const AccountActionState(message: 'Signed out.');
+      state = AccountActionState(message: _tr('Signed out.'));
     } catch (error) {
       _fail(error);
     }
@@ -261,7 +272,7 @@ class AccountController extends Notifier<AccountActionState> {
   }
 
   Never _fail(Object error) {
-    final message = accountErrorMessage(error);
+    final message = _tr(accountErrorMessage(error));
     debugPrint('Account request failed (${error.runtimeType}): $error');
     state = state.copyWith(busy: false, message: message);
     throw AccountException(message);
@@ -274,7 +285,7 @@ abstract final class AccountInviteLinks {
 
   static Uri webLink(String username) => Uri.https(
         'keepkidswrestling.com',
-        '/Snap-and-go/invite',
+        '/snap-and-go/invite',
         {'username': normalizeUsername(username)},
       );
 
@@ -284,7 +295,8 @@ abstract final class AccountInviteLinks {
       candidate = uri.pathSegments.isEmpty ? null : uri.pathSegments.first;
     } else if ((uri.scheme == 'https' || uri.scheme == 'http') &&
         uri.host == 'keepkidswrestling.com' &&
-        uri.path == '/Snap-and-go/invite') {
+        (uri.path == '/snap-and-go/invite' ||
+            uri.path == '/Snap-and-go/invite')) {
       candidate = uri.queryParameters['username'];
     }
     if (candidate == null || !isValidUsername(candidate)) return null;

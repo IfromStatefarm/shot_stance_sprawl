@@ -6,17 +6,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../l10n/app_text.dart';
 import '../account/account_models.dart';
 import '../account/social_account_gate.dart';
 import '../drill/providers.dart';
 import '../onboarding/season_schedule.dart';
+import 'presentation/team_avatar.dart';
 import 'social_providers.dart';
 import 'team_repository.dart';
 
 String teamInviteMessage(String code) =>
     'You say you want to get better. Prove it.\n'
     'Join my team on Snap & Go. Train your stance, shots, sprawls, and wrestling skills anywhere... then challenge me and see who actually puts in the work.\n'
-    'Get the app: https://keepkidswrestling.com/Snap-and-go/\n'
+    'Get the app: https://keepkidswrestling.com/snap-and-go/\n'
     'Enter team code: $code\n'
     'No excuses. No spectators. Get better.';
 
@@ -42,12 +44,13 @@ class TeamSheet extends ConsumerStatefulWidget {
 class _TeamSheetState extends ConsumerState<TeamSheet> {
   final _name = TextEditingController();
   final _code = TextEditingController();
-  final Map<String, Future<String>> _photoUrls = {};
   String? _state;
   XFile? _photo;
   Uint8List? _photoBytes;
+  Uint8List? _savedPhotoPreviewBytes;
   _TeamForm _form = _TeamForm.choices;
   bool _busy = false;
+  bool _teamValidationAttempted = false;
   String? _error;
   String? _editingTeamId;
 
@@ -84,12 +87,12 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      isEs ? 'Mi equipo' : 'My Team',
+                      isEs ? 'Mi equipo' : context.tr("My Team"),
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ),
                   IconButton(
-                    tooltip: isEs ? 'Cerrar' : 'Close',
+                    tooltip: isEs ? 'Cerrar' : context.tr("Close"),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close),
                   ),
@@ -100,7 +103,7 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
               else if (membership.hasError || team.hasError)
                 _message(isEs
                     ? 'No se pudo cargar el equipo.'
-                    : 'Could not load your team.')
+                    : context.tr("Could not load your team."))
               else if (joined != null &&
                   current != null &&
                   current.status == 'active')
@@ -110,7 +113,7 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                   children: [
                     _message(isEs
                         ? 'Este equipo ya no está disponible.'
-                        : 'This team is no longer available.'),
+                        : context.tr("This team is no longer available.")),
                     if (joined.isOwner)
                       FilledButton(
                         onPressed: _busy
@@ -118,7 +121,7 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                             : () => unawaited(_confirmAndAct(delete: true)),
                         child: Text(isEs
                             ? 'Terminar eliminación'
-                            : 'Finish deleting team'),
+                            : context.tr("Finish deleting team")),
                       ),
                   ],
                 )
@@ -154,23 +157,25 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
         Text(
           isEs
               ? 'Crea un equipo o únete con un código.'
-              : 'Create a team or join one with an access code.',
+              : context.tr("Create a team or join one with an access code."),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
         FilledButton.icon(
           onPressed: () => setState(() {
             _name.text = ref.read(userProfileProvider).teamName ?? '';
+            _teamValidationAttempted = false;
+            _error = null;
             _form = _TeamForm.create;
           }),
           icon: const Icon(Icons.add_circle_outline),
-          label: Text(isEs ? 'Crear equipo' : 'Create a team'),
+          label: Text(isEs ? 'Crear equipo' : context.tr("Create a team")),
         ),
         const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: () => setState(() => _form = _TeamForm.join),
           icon: const Icon(Icons.key_outlined),
-          label: Text(isEs ? 'Unirme a un equipo' : 'Join a team'),
+          label: Text(isEs ? 'Unirme a un equipo' : context.tr("Join a team")),
         ),
       ],
     );
@@ -178,31 +183,50 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
 
   Widget _teamForm(bool isEs, {required bool editing}) {
     final states = seasonDatesByState.keys.toList()..sort();
+    final missingName = _teamValidationAttempted && _name.text.trim().isEmpty;
+    final missingState = _teamValidationAttempted && _state == null;
+    final missingPhoto = _teamValidationAttempted && !editing && _photo == null;
+    final errorColor = Theme.of(context).colorScheme.error;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 16),
         Text(
             editing
-                ? (isEs ? 'Editar equipo' : 'Edit team')
-                : (isEs ? 'Crear equipo' : 'Create a team'),
+                ? (isEs ? 'Editar equipo' : context.tr("Edit team"))
+                : (isEs ? 'Crear equipo' : context.tr("Create a team")),
             style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 16),
         TextField(
+          key: const Key('team-name-field'),
           controller: _name,
           enabled: !_busy,
           maxLength: 80,
+          onChanged: (_) {
+            if (_teamValidationAttempted) setState(() {});
+          },
           decoration: InputDecoration(
-            labelText: isEs ? 'Nombre del equipo' : 'Team name',
+            labelText: isEs ? 'Nombre del equipo' : context.tr("Team name"),
             border: const OutlineInputBorder(),
+            errorText: missingName
+                ? (isEs
+                    ? 'Ingresa el nombre del equipo.'
+                    : context.tr("Enter a team name."))
+                : null,
           ),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          key: const Key('team-state-field'),
           initialValue: states.contains(_state) ? _state : null,
           decoration: InputDecoration(
-            labelText: isEs ? 'Estado' : 'State',
+            labelText: isEs ? 'Estado' : context.tr("State"),
             border: const OutlineInputBorder(),
+            errorText: missingState
+                ? (isEs
+                    ? 'Selecciona un estado.'
+                    : context.tr("Choose a state."))
+                : null,
           ),
           items: [
             for (final value in states)
@@ -212,14 +236,33 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
         ),
         const SizedBox(height: 16),
         OutlinedButton.icon(
+          key: const Key('team-photo-button'),
           onPressed: _busy ? null : () => unawaited(_pickPhoto()),
+          style: missingPhoto
+              ? OutlinedButton.styleFrom(
+                  side: BorderSide(color: errorColor, width: 1.5),
+                  foregroundColor: errorColor,
+                )
+              : null,
           icon: const Icon(Icons.add_a_photo_outlined),
           label: Text(_photo == null
               ? (editing
-                  ? (isEs ? 'Cambiar foto' : 'Change photo')
-                  : (isEs ? 'Elegir foto' : 'Choose photo'))
+                  ? (isEs ? 'Cambiar foto' : context.tr("Change photo"))
+                  : (isEs ? 'Elegir foto' : context.tr("Choose photo")))
               : _photo!.name),
         ),
+        if (missingPhoto)
+          Padding(
+            padding: const EdgeInsets.only(left: 12, top: 6),
+            child: Text(
+              isEs
+                  ? 'Selecciona una foto del equipo.'
+                  : context.tr("Choose a team photo."),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: errorColor,
+                  ),
+            ),
+          ),
         if (_photoBytes != null) ...[
           const SizedBox(height: 10),
           ClipRRect(
@@ -229,17 +272,23 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
         ],
         const SizedBox(height: 20),
         FilledButton(
+          key: const Key('team-save-button'),
           onPressed: _busy ? null : () => unawaited(_saveTeam(editing)),
           child: Text(_busy
-              ? (isEs ? 'Guardando...' : 'Saving...')
+              ? (isEs ? 'Guardando...' : context.tr("Saving..."))
               : editing
-                  ? (isEs ? 'Guardar cambios' : 'Save changes')
-                  : (isEs ? 'Crear equipo' : 'Create team')),
+                  ? (isEs ? 'Guardar cambios' : context.tr("Save changes"))
+                  : (isEs ? 'Crear equipo' : context.tr("Create team"))),
         ),
         TextButton(
-          onPressed:
-              _busy ? null : () => setState(() => _form = _TeamForm.choices),
-          child: Text(isEs ? 'Cancelar' : 'Cancel'),
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                    _teamValidationAttempted = false;
+                    _error = null;
+                    _form = _TeamForm.choices;
+                  }),
+          child: Text(isEs ? 'Cancelar' : context.tr("Cancel")),
         ),
       ],
     );
@@ -249,7 +298,7 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 16),
-          Text(isEs ? 'Unirme a un equipo' : 'Join a team',
+          Text(isEs ? 'Unirme a un equipo' : context.tr("Join a team"),
               style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
           TextField(
@@ -259,8 +308,8 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
             enableSuggestions: false,
             textCapitalization: TextCapitalization.characters,
             decoration: InputDecoration(
-              labelText: isEs ? 'Código de acceso' : 'Access code',
-              hintText: 'XXXX-XXXX-XXXX',
+              labelText: isEs ? 'Código de acceso' : context.tr("Access code"),
+              hintText: context.tr("XXXX-XXXX-XXXX"),
               border: const OutlineInputBorder(),
             ),
           ),
@@ -268,13 +317,13 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
           FilledButton(
             onPressed: _busy ? null : () => unawaited(_joinTeam()),
             child: Text(_busy
-                ? (isEs ? 'Uniéndote...' : 'Joining...')
-                : (isEs ? 'Unirme' : 'Join team')),
+                ? (isEs ? 'Uniéndote...' : context.tr("Joining..."))
+                : (isEs ? 'Unirme' : context.tr("Join team"))),
           ),
           TextButton(
             onPressed:
                 _busy ? null : () => setState(() => _form = _TeamForm.choices),
-            child: Text(isEs ? 'Cancelar' : 'Cancel'),
+            child: Text(isEs ? 'Cancelar' : context.tr("Cancel")),
           ),
         ],
       );
@@ -299,22 +348,12 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 14),
-        FutureBuilder<String>(
-          future: _photoUrls.putIfAbsent(
-            team.photoPath,
-            () => ref.read(teamRepositoryProvider).photoUrl(team.photoPath),
-          ),
-          builder: (context, snapshot) => ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: snapshot.hasData
-                ? Image.network(snapshot.data!, height: 190, fit: BoxFit.cover)
-                : Container(
-                    height: 190,
-                    color:
-                        Theme.of(context).colorScheme.surfaceContainerHighest,
-                    child: const Icon(Icons.groups, size: 64),
-                  ),
-          ),
+        TeamPhotoBanner(
+          height: 190,
+          previewBytes: _savedPhotoPreviewBytes,
+          semanticLabel: isEs
+              ? 'Foto del equipo ${team.name}'
+              : context.tr("{0} team photo", args: [team.name]),
         ),
         const SizedBox(height: 16),
         Text(team.name, style: Theme.of(context).textTheme.headlineSmall),
@@ -323,26 +362,29 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
         if (members.asData?.value != null)
           Text(isEs
               ? '${members.asData!.value.length} integrantes'
-              : '${members.asData!.value.length} members'),
+              : context
+                  .tr("{0} members", args: [members.asData!.value.length])),
         const SizedBox(height: 20),
         if (membership.isOwner) ...[
-          Text(isEs ? 'Código de acceso' : 'Access code',
+          Text(isEs ? 'Código de acceso' : context.tr("Access code"),
               style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 5),
-          SelectableText(code ?? (access.isLoading ? '...' : 'Unavailable'),
+          SelectableText(
+              code ?? (access.isLoading ? '...' : context.tr("Unavailable")),
               style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: code == null ? null : () => unawaited(_copyCode(code)),
             icon: const Icon(Icons.copy_outlined),
-            label: Text(isEs ? 'Copiar código' : 'Copy code'),
+            label: Text(isEs ? 'Copiar código' : context.tr("Copy code")),
           ),
           const SizedBox(height: 8),
           FilledButton.icon(
             onPressed:
                 code == null ? null : () => unawaited(_inviteByText(code)),
             icon: const Icon(Icons.sms_outlined),
-            label: Text(isEs ? 'Invitar por mensaje' : 'Invite by text'),
+            label: Text(
+                isEs ? 'Invitar por mensaje' : context.tr("Invite by text")),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -352,24 +394,26 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                       _editingTeamId = null;
                       _photo = null;
                       _photoBytes = null;
+                      _teamValidationAttempted = false;
+                      _error = null;
                       _form = _TeamForm.edit;
                     }),
             icon: const Icon(Icons.edit_outlined),
-            label: Text(isEs ? 'Editar equipo' : 'Edit team'),
+            label: Text(isEs ? 'Editar equipo' : context.tr("Edit team")),
           ),
           const SizedBox(height: 8),
           TextButton.icon(
             onPressed:
                 _busy ? null : () => unawaited(_confirmAndAct(delete: true)),
             icon: const Icon(Icons.delete_outline),
-            label: Text(isEs ? 'Eliminar equipo' : 'Delete team'),
+            label: Text(isEs ? 'Eliminar equipo' : context.tr("Delete team")),
           ),
         ] else
           OutlinedButton.icon(
             onPressed:
                 _busy ? null : () => unawaited(_confirmAndAct(delete: false)),
             icon: const Icon(Icons.logout),
-            label: Text(isEs ? 'Salir del equipo' : 'Leave team'),
+            label: Text(isEs ? 'Salir del equipo' : context.tr("Leave team")),
           ),
       ],
     );
@@ -406,12 +450,15 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
     if (_name.text.trim().isEmpty ||
         _state == null ||
         (!editing && _photo == null)) {
-      setState(
-          () => _error = 'Enter a name, choose a state, and select a photo.');
+      setState(() {
+        _teamValidationAttempted = true;
+        _error = null;
+      });
       return;
     }
     setState(() {
       _busy = true;
+      _teamValidationAttempted = false;
       _error = null;
     });
     try {
@@ -424,11 +471,16 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
             name: _name.text, state: _state!, photo: _photo!);
       }
       if (mounted) {
+        final savedPhotoBytes = _photoBytes;
         setState(() {
           _busy = false;
           _form = _TeamForm.choices;
+          if (savedPhotoBytes != null) {
+            _savedPhotoPreviewBytes = savedPhotoBytes;
+          }
           _photo = null;
           _photoBytes = null;
+          _teamValidationAttempted = false;
         });
       }
     } catch (error) {
@@ -488,25 +540,27 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(delete
-            ? (isEs ? '¿Eliminar equipo?' : 'Delete team?')
-            : (isEs ? '¿Salir del equipo?' : 'Leave team?')),
+            ? (isEs ? '¿Eliminar equipo?' : context.tr("Delete team?"))
+            : (isEs ? '¿Salir del equipo?' : context.tr("Leave team?"))),
         content: Text(delete
             ? (isEs
                 ? 'Todos los integrantes saldrán y el código dejará de funcionar.'
-                : 'All members will be removed and the access code will stop working.')
+                : context.tr(
+                    "All members will be removed and the access code will stop working."))
             : (isEs
                 ? 'Ya no podrás enviar nuevos workouts a este equipo.'
-                : 'You will no longer be able to send new workouts to this team.')),
+                : context.tr(
+                    "You will no longer be able to send new workouts to this team."))),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(isEs ? 'Cancelar' : 'Cancel'),
+            child: Text(isEs ? 'Cancelar' : context.tr("Cancel")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(delete
-                ? (isEs ? 'Eliminar' : 'Delete')
-                : (isEs ? 'Salir' : 'Leave')),
+                ? (isEs ? 'Eliminar' : context.tr("Delete"))
+                : (isEs ? 'Salir' : context.tr("Leave"))),
           ),
         ],
       ),

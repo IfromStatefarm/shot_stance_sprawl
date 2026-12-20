@@ -76,6 +76,66 @@ void main() {
       );
     });
 
+    test('accumulates estimated calories and unlocks calorie badges', () {
+      final engine = BadgeEngine();
+      var state = engine.recordWorkout(
+        const BadgeProgressState(),
+        WorkoutBadgeInput(
+          completedAt: DateTime(2026, 6, 7, 9),
+          duration: const Duration(minutes: 20),
+          calloutCounts: const {'shot': 20},
+          timedSecondsByCallout: const {},
+          fullMinuteCallouts: const {},
+          enabledCalloutIds: const {'shot'},
+          difficultyScore: 5,
+          hadPause: false,
+          usedCustomCallouts: false,
+          usedRecording: false,
+          isPro: false,
+          estimatedCaloriesBurned: 350,
+        ),
+      );
+
+      state = engine.recordWorkout(
+        state,
+        WorkoutBadgeInput(
+          completedAt: DateTime(2026, 6, 8, 9),
+          duration: const Duration(minutes: 20),
+          calloutCounts: const {'sprawl': 20},
+          timedSecondsByCallout: const {},
+          fullMinuteCallouts: const {},
+          enabledCalloutIds: const {'sprawl'},
+          difficultyScore: 5,
+          hadPause: false,
+          usedCustomCallouts: false,
+          usedRecording: false,
+          isPro: false,
+          estimatedCaloriesBurned: 200,
+        ),
+      );
+
+      final badges = state.badgesFor(BadgeCatalog.launchBadges);
+      expect(state.stats.totalCaloriesBurned, 550);
+      expect(
+        badges
+            .firstWhere((badge) => badge.id == 'calories_first_flame')
+            .isUnlocked,
+        isTrue,
+      );
+      expect(
+        badges
+            .firstWhere((badge) => badge.id == 'calories_heat_check')
+            .isUnlocked,
+        isTrue,
+      );
+      expect(
+        badges
+            .firstWhere((badge) => badge.id == 'calories_one_k_club')
+            .currentProgress,
+        550,
+      );
+    });
+
     test('builds consecutive workout streak progress', () {
       final engine = BadgeEngine();
       var state = const BadgeProgressState();

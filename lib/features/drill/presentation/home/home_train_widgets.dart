@@ -69,8 +69,8 @@ class _TrainControlDock extends StatelessWidget {
                       ),
                       label: Text(
                         engineRunning
-                            ? (isEs ? 'DETENER' : 'STOP')
-                            : (isEs ? 'INICIAR' : 'START'),
+                            ? (isEs ? 'DETENER' : context.tr("STOP"))
+                            : (isEs ? 'INICIAR' : context.tr("START")),
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
@@ -96,7 +96,7 @@ class _TrainControlDock extends StatelessWidget {
               const SizedBox(height: 8),
               _CompactSliderControl(
                 icon: Icons.timer,
-                label: isEs ? 'Duracion' : 'Duration',
+                label: isEs ? 'Duracion' : context.tr("Duration"),
                 valueLabel: '${durationMinutes.round()} min',
                 value: durationMinutes,
                 min: 1,
@@ -107,11 +107,12 @@ class _TrainControlDock extends StatelessWidget {
                 onChanged: onDurationChanged,
               ),
               if (showFreeVideoDurationHint)
-                const Padding(
-                  padding: EdgeInsets.only(left: 28, bottom: 4),
+                Padding(
+                  padding: const EdgeInsets.only(left: 28, bottom: 4),
                   child: Text(
-                    'Coach Mode unlocks longer videos, or toggle recording off',
-                    style: TextStyle(
+                    context.tr(
+                        "Coach Mode unlocks longer videos, or toggle recording off"),
+                    style: const TextStyle(
                       color: AppBrandColors.goldDark,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -120,7 +121,7 @@ class _TrainControlDock extends StatelessWidget {
                 ),
               _CompactSliderControl(
                 icon: Icons.speed,
-                label: isEs ? 'Dificultad' : 'Difficulty',
+                label: isEs ? 'Dificultad' : context.tr("Difficulty"),
                 valueLabel: difficultyLabel,
                 value: difficultyValue,
                 min: 0,
@@ -136,7 +137,7 @@ class _TrainControlDock extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      isEs ? 'Ad libs' : 'Ad libs',
+                      isEs ? context.tr("Ad libs") : context.tr("Ad libs"),
                       style: const TextStyle(fontWeight: FontWeight.w900),
                     ),
                   ),
@@ -210,6 +211,11 @@ class _CompactSliderControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final valueProgress =
+        max == min ? 0.0 : ((value - min) / (max - min)).clamp(0.0, 1.0);
+    final trackHeight = 3.0 + (5.0 * valueProgress);
+    final thumbRadius = 7.0 + (5.0 * valueProgress);
+
     return Row(
       children: [
         Icon(icon, size: 18, color: Colors.grey),
@@ -226,9 +232,12 @@ class _CompactSliderControl extends StatelessWidget {
         Expanded(
           child: SliderTheme(
             data: SliderTheme.of(context).copyWith(
-              trackHeight: 4,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+              trackHeight: trackHeight,
+              thumbShape: RoundSliderThumbShape(
+                enabledThumbRadius: thumbRadius,
+                disabledThumbRadius: thumbRadius,
+              ),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 20),
             ),
             child: Slider(
               value: value,
@@ -309,7 +318,7 @@ class _RecordToggleButton extends StatelessWidget {
               size: 20,
             ),
             Text(
-              'REC',
+              context.tr("REC"),
               style: TextStyle(
                 color: enabled ? Colors.white : Colors.grey[700],
                 fontSize: 10,
@@ -405,6 +414,7 @@ class _CalloutToggleScroller extends StatelessWidget {
   final WorkoutPreset dailyMission;
   final bool isEs;
   final VoidCallback onWorkoutsTap;
+  final VoidCallback onStartMission;
   final void Function(Callout callout, bool enabled) onToggle;
   final ValueChanged<Callout> onRecordTapped;
   final VoidCallback onAddNewTapped;
@@ -415,6 +425,7 @@ class _CalloutToggleScroller extends StatelessWidget {
     required this.dailyMission,
     required this.isEs,
     required this.onWorkoutsTap,
+    required this.onStartMission,
     required this.onToggle,
     required this.onRecordTapped,
     required this.onAddNewTapped,
@@ -429,35 +440,9 @@ class _CalloutToggleScroller extends StatelessWidget {
           isEs: isEs,
           dailyMission: dailyMission,
           onTap: onWorkoutsTap,
+          onStartMission: onStartMission,
         ),
         const SizedBox(height: 14),
-        Row(
-          children: [
-            Text(
-              isEs ? 'Comandos' : 'Move toggles',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-            ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppBrandColors.blueLight,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Text(
-                'Options',
-                style: TextStyle(
-                  color: AppBrandColors.blue,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
         _CalloutGridWithCue(
           callouts: callouts,
           config: config,
@@ -474,11 +459,13 @@ class _TrainWorkoutAccessCard extends StatelessWidget {
   final bool isEs;
   final WorkoutPreset dailyMission;
   final VoidCallback onTap;
+  final VoidCallback onStartMission;
 
   const _TrainWorkoutAccessCard({
     required this.isEs,
     required this.dailyMission,
     required this.onTap,
+    required this.onStartMission,
   });
 
   @override
@@ -524,7 +511,7 @@ class _TrainWorkoutAccessCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isEs ? 'Workouts' : 'Workouts',
+                        isEs ? context.tr("Workouts") : context.tr("Workouts"),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style:
@@ -537,7 +524,7 @@ class _TrainWorkoutAccessCard extends StatelessWidget {
                       Text(
                         isEs
                             ? 'Presets listos para entrenar'
-                            : 'Ready-made training presets',
+                            : context.tr("Ready-made training presets"),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -561,7 +548,7 @@ class _TrainWorkoutAccessCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        isEs ? 'Abrir' : 'Open',
+                        isEs ? 'Abrir' : context.tr("Open"),
                         style: const TextStyle(
                           color: AppBrandColors.black,
                           fontSize: 12,
@@ -596,7 +583,9 @@ class _TrainWorkoutAccessCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isEs ? 'Mision de hoy' : "Today's mission",
+                          isEs
+                              ? 'Mision de hoy'
+                              : context.tr("Today's mission"),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -607,7 +596,10 @@ class _TrainWorkoutAccessCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          dailyMission.title(isEs: isEs),
+                          dailyMission.title(
+                              languageCode:
+                                  AppLanguageScope.languageOf(context),
+                              isEs: isEs),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style:
@@ -626,11 +618,13 @@ class _TrainWorkoutAccessCard extends StatelessWidget {
                     children: [
                       _TrainWorkoutPill(
                         icon: Icons.timer,
-                        text: dailyMission.durationLabel(isEs: isEs),
+                        text: dailyMission.durationLabel(
+                            languageCode: AppLanguageScope.languageOf(context),
+                            isEs: isEs),
                       ),
-                      _TrainWorkoutPill(
-                        icon: Icons.apps,
-                        text: isEs ? '40 presets' : '40 presets',
+                      _TrainMissionButton(
+                        isEs: isEs,
+                        onPressed: onStartMission,
                       ),
                     ],
                   ),
@@ -638,6 +632,41 @@ class _TrainWorkoutAccessCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TrainMissionButton extends StatelessWidget {
+  final bool isEs;
+  final VoidCallback onPressed;
+
+  const _TrainMissionButton({
+    required this.isEs,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppBrandColors.gold,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        key: const Key('train-daily-mission-start'),
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Text(
+            isEs ? 'Iniciar misión' : context.tr("Start Mission"),
+            maxLines: 1,
+            style: const TextStyle(
+              color: AppBrandColors.black,
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
         ),
       ),
     );

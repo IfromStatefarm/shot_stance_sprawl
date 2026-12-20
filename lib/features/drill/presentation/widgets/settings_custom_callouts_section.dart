@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/app_text.dart';
 import '../../../../app_theme.dart';
 import '../../providers.dart';
 import '../../services/shared_audio_recording_service.dart';
@@ -25,15 +26,16 @@ class SettingsCustomCalloutsManager extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Rename Callout'),
+        title: Text(context.tr("Rename Callout")),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'New Name'),
+          decoration: InputDecoration(hintText: context.tr("New Name")),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(context.tr("Cancel"))),
           FilledButton(
             onPressed: () {
               if (ctrl.text.isNotEmpty) {
@@ -43,7 +45,7 @@ class SettingsCustomCalloutsManager extends ConsumerWidget {
               }
               Navigator.pop(ctx);
             },
-            child: const Text('Save'),
+            child: Text(context.tr("Save")),
           ),
         ],
       ),
@@ -59,8 +61,9 @@ class SettingsCustomCalloutsManager extends ConsumerWidget {
       children: [
         ListTile(
           leading: const Icon(Icons.add_circle, color: AppBrandColors.blue),
-          title:
-              Text(lang == 'es' ? 'Agregar Nuevo Comando' : 'Add New Callout'),
+          title: Text(lang == 'es'
+              ? 'Agregar Nuevo Comando'
+              : context.tr("Add New Callout")),
           onTap: () => _showAddDialog(context),
         ),
         calloutsAsync.when(
@@ -101,7 +104,7 @@ class SettingsCustomCalloutsManager extends ConsumerWidget {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => Text('Error: $e'),
+          error: (e, st) => Text(context.tr("Error: {0}", args: [e])),
         ),
       ],
     );
@@ -194,7 +197,7 @@ class _AddCalloutSheetState extends ConsumerState<AddCalloutSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            isEs ? 'Nuevo Comando' : 'New Callout',
+            isEs ? 'Nuevo Comando' : context.tr("New Callout"),
             style: Theme.of(context).textTheme.headlineSmall,
             textAlign: TextAlign.center,
           ),
@@ -202,23 +205,24 @@ class _AddCalloutSheetState extends ConsumerState<AddCalloutSheet> {
           TextField(
             controller: _nameController,
             decoration: InputDecoration(
-              labelText: isEs ? 'Nombre del comando' : 'Callout Name',
+              labelText:
+                  isEs ? 'Nombre del comando' : context.tr("Callout Name"),
               border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 20),
-          Text(isEs ? 'Tipo de Comando' : 'Callout Type',
+          Text(isEs ? 'Tipo de Comando' : context.tr("Callout Type"),
               style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 0, label: Text('Action')),
-                ButtonSegment(value: 15, label: Text('15s')),
-                ButtonSegment(value: 30, label: Text('30s')),
-                ButtonSegment(value: 45, label: Text('45s')),
-                ButtonSegment(value: 60, label: Text('60s')),
+              segments: [
+                ButtonSegment(value: 0, label: Text(context.tr("Action"))),
+                ButtonSegment(value: 15, label: Text(context.tr("15s"))),
+                ButtonSegment(value: 30, label: Text(context.tr("30s"))),
+                ButtonSegment(value: 45, label: Text(context.tr("45s"))),
+                ButtonSegment(value: 60, label: Text(context.tr("60s"))),
               ],
               selected: {_selectedDuration},
               onSelectionChanged: (newSelection) =>
@@ -254,14 +258,16 @@ class _AddCalloutSheetState extends ConsumerState<AddCalloutSheet> {
           const SizedBox(height: 10),
           Center(
               child: Text(_isRecording
-                  ? "Recording..."
-                  : (_tempPath != null ? "Audio Recorded" : "Tap to Record"))),
+                  ? context.tr("Recording...")
+                  : (_tempPath != null
+                      ? context.tr("Audio Recorded")
+                      : context.tr("Tap to Record")))),
           const SizedBox(height: 30),
           FilledButton(
             onPressed: (_tempPath != null && _nameController.text.isNotEmpty)
                 ? () => _save(ref)
                 : null,
-            child: Text(isEs ? 'Guardar' : 'Save Callout'),
+            child: Text(isEs ? 'Guardar' : context.tr("Save Callout")),
           ),
         ],
       ),

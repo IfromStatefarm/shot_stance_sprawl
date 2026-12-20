@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_text.dart';
 import '../account/account_controller.dart';
 import '../account/account_models.dart';
 import 'social_models.dart';
@@ -47,13 +48,13 @@ class _FriendDiscoveryScreenState extends ConsumerState<FriendDiscoveryScreen> {
         .where((friendship) => friendship.status == FriendshipStatus.pending)
         .toList(growable: false);
     return Scaffold(
-      appBar: AppBar(title: const Text('Connections')),
+      appBar: AppBar(title: Text(context.tr("Connections"))),
       body: identity == null
-          ? const _CenteredMessage(
+          ? _CenteredMessage(
               icon: Icons.login,
-              title: 'Sign in to manage connections',
-              subtitle:
-                  'Your local workouts remain available without an account.',
+              title: context.tr("Sign in to manage connections"),
+              subtitle: context.tr(
+                  "Your local workouts remain available without an account."),
             )
           : RefreshIndicator(
               onRefresh: () async {
@@ -76,7 +77,7 @@ class _FriendDiscoveryScreenState extends ConsumerState<FriendDiscoveryScreen> {
                     const LinearProgressIndicator()
                   else if (friendships.hasError)
                     _InlineError(
-                      message: 'Could not load friendships.',
+                      message: context.tr("Could not load friendships."),
                       onRetry: () => ref.invalidate(friendshipsProvider),
                     )
                   else if (connected.isEmpty)
@@ -146,7 +147,7 @@ class _FriendDiscoveryScreenState extends ConsumerState<FriendDiscoveryScreen> {
       ),
       error: (_, __) => ListTile(
         leading: const CircleAvatar(child: Icon(Icons.person_off_outlined)),
-        title: const Text('Friend profile unavailable'),
+        title: Text(context.tr("Friend profile unavailable")),
         trailing: _SafetyMenu(
           busy: _safetyActions.contains(otherUid),
           onBlock: () => _blockUser(otherUid, 'this user'),
@@ -167,9 +168,9 @@ class _FriendDiscoveryScreenState extends ConsumerState<FriendDiscoveryScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (connected)
-                  const Chip(
-                    avatar: Icon(Icons.check_circle, size: 17),
-                    label: Text('Connected'),
+                  Chip(
+                    avatar: const Icon(Icons.check_circle, size: 17),
+                    label: Text(context.tr("Connected")),
                   )
                 else if (incoming)
                   FilledButton(
@@ -181,10 +182,10 @@ class _FriendDiscoveryScreenState extends ConsumerState<FriendDiscoveryScreen> {
                             dimension: 16,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Accept'),
+                        : Text(context.tr("Accept")),
                   )
                 else
-                  const Chip(label: Text('Requested')),
+                  Chip(label: Text(context.tr("Requested"))),
                 _SafetyMenu(
                   busy: _safetyActions.contains(otherUid),
                   onBlock: () => _blockUser(otherUid, displayName),
@@ -216,18 +217,19 @@ class _FriendDiscoveryScreenState extends ConsumerState<FriendDiscoveryScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Block $displayName?'),
-        content: const Text(
-          'They will no longer appear as a friend and cannot send you workouts.',
+        title: Text(context.tr("Block {0}?", args: [displayName])),
+        content: Text(
+          context.tr(
+              "They will no longer appear as a friend and cannot send you workouts."),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(context.tr("Cancel")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Block'),
+            child: Text(context.tr("Block")),
           ),
         ],
       ),
@@ -248,30 +250,30 @@ class _FriendDiscoveryScreenState extends ConsumerState<FriendDiscoveryScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
-        title: Text('Report $displayName'),
+        title: Text(context.tr("Report {0}", args: [displayName])),
         children: [
           _ReportReason(
-            label: 'Spam or unwanted requests',
+            label: context.tr("Spam or unwanted requests"),
             value: 'spam',
             dialogContext: dialogContext,
           ),
           _ReportReason(
-            label: 'Harassment or bullying',
+            label: context.tr("Harassment or bullying"),
             value: 'harassment',
             dialogContext: dialogContext,
           ),
           _ReportReason(
-            label: 'Unsafe or inappropriate content',
+            label: context.tr("Unsafe or inappropriate content"),
             value: 'unsafe_content',
             dialogContext: dialogContext,
           ),
           _ReportReason(
-            label: 'Impersonation',
+            label: context.tr("Impersonation"),
             value: 'impersonation',
             dialogContext: dialogContext,
           ),
           _ReportReason(
-            label: 'Something else',
+            label: context.tr("Something else"),
             value: 'other',
             dialogContext: dialogContext,
           ),
@@ -325,7 +327,7 @@ class _TeamConnectionCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    teamName ?? 'Connect with your team',
+                    teamName ?? context.tr("Connect with your team"),
                     style: Theme.of(context)
                         .textTheme
                         .titleLarge
@@ -336,8 +338,10 @@ class _TeamConnectionCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(teamName == null
-                ? 'Join with a team code or create a team. Snap & Go never needs access to your phone contacts.'
-                : 'You are connected through your team. Manage its roster, code, and shared workouts here.'),
+                ? context.tr(
+                    "Join with a team code or create a team. Snap & Go never needs access to your phone contacts.")
+                : context.tr(
+                    "You are connected through your team. Manage its roster, code, and shared workouts here.")),
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
@@ -349,8 +353,9 @@ class _TeamConnectionCard extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.key_outlined),
-                label: Text(
-                    teamName == null ? 'Join or create team' : 'Manage team'),
+                label: Text(teamName == null
+                    ? context.tr("Join or create team")
+                    : context.tr("Manage team")),
               ),
             ),
           ],
@@ -383,11 +388,11 @@ class _SafetyMenu extends StatelessWidget {
       );
     }
     return PopupMenuButton<String>(
-      tooltip: 'Safety actions',
+      tooltip: context.tr("Safety actions"),
       onSelected: (value) => value == 'block' ? onBlock() : onReport(),
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: 'block', child: Text('Block')),
-        PopupMenuItem(value: 'report', child: Text('Report')),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: 'block', child: Text(context.tr("Block"))),
+        PopupMenuItem(value: 'report', child: Text(context.tr("Report"))),
       ],
     );
   }
@@ -444,7 +449,8 @@ class _InlineError extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.error_outline),
       title: Text(message),
-      trailing: TextButton(onPressed: onRetry, child: const Text('Retry')),
+      trailing:
+          TextButton(onPressed: onRetry, child: Text(context.tr("Retry"))),
     );
   }
 }

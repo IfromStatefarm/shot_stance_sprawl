@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/app_text.dart';
 import '../../../../app_theme.dart';
 import '../../ad_libs.dart';
 import '../../providers.dart';
@@ -93,21 +94,23 @@ class _AdLibSlotTile extends ConsumerWidget {
               ? (hasCustomAudio ? AppBrandColors.blue : scheme.primary)
               : AppBrandColors.gold,
         ),
-        title: Text(slot.label),
+        title: Text(context.tr(slot.label)),
         subtitle: Text(
           !available
               ? (lang == 'es'
                   ? 'Bloqueado para Coach Mode'
-                  : 'Locked for Coach Mode')
+                  : context.tr("Locked for Coach Mode"))
               : !customizable
                   ? (lang == 'es'
                       ? 'Audio predeterminado - Coach Mode para personalizar'
-                      : 'Default audio - Coach Mode to customize')
+                      : context.tr("Default audio - Coach Mode to customize"))
                   : hasCustomAudio
-                      ? (lang == 'es' ? 'Audio personalizado' : 'Custom audio')
+                      ? (lang == 'es'
+                          ? 'Audio personalizado'
+                          : context.tr("Custom audio"))
                       : (lang == 'es'
                           ? 'Audio predeterminado'
-                          : 'Default audio'),
+                          : context.tr("Default audio")),
         ),
         trailing: Icon(
           customizable ? Icons.chevron_right : Icons.lock_outline,
@@ -243,12 +246,13 @@ class _AdLibRecordingSheetState extends ConsumerState<AdLibRecordingSheet> {
           const SizedBox(height: 24),
           Text(
             _isRecording
-                ? (lang == 'es' ? 'Grabando...' : 'Recording...')
+                ? (lang == 'es' ? 'Grabando...' : context.tr("Recording..."))
                 : !widget.allowCustomization
                     ? widget.slot.label
                     : (lang == 'es'
                         ? 'Personalizar ${widget.slot.label}'
-                        : 'Customize ${widget.slot.label}'),
+                        : context
+                            .tr("Customize {0}", args: [widget.slot.label])),
             style: Theme.of(context).textTheme.headlineSmall,
             textAlign: TextAlign.center,
           ),
@@ -272,7 +276,7 @@ class _AdLibRecordingSheetState extends ConsumerState<AdLibRecordingSheet> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text('PLAY'),
+                    Text(context.tr("PLAY")),
                   ],
                 ),
               if (widget.allowCustomization)
@@ -292,7 +296,7 @@ class _AdLibRecordingSheetState extends ConsumerState<AdLibRecordingSheet> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(_isRecording ? 'STOP' : 'REC'),
+                    Text(_isRecording ? context.tr("STOP") : context.tr("REC")),
                   ],
                 )
               else
@@ -311,7 +315,7 @@ class _AdLibRecordingSheetState extends ConsumerState<AdLibRecordingSheet> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(lang == 'es' ? 'PRO' : 'PRO'),
+                    Text(lang == 'es' ? context.tr("PRO") : context.tr("PRO")),
                   ],
                 ),
               if (customPath != null &&
@@ -332,7 +336,7 @@ class _AdLibRecordingSheetState extends ConsumerState<AdLibRecordingSheet> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(lang == 'es' ? 'BORRAR' : 'DELETE'),
+                    Text(lang == 'es' ? 'BORRAR' : context.tr("DELETE")),
                   ],
                 ),
             ],
@@ -340,7 +344,7 @@ class _AdLibRecordingSheetState extends ConsumerState<AdLibRecordingSheet> {
           const SizedBox(height: 32),
           FilledButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(lang == 'es' ? 'Listo' : 'Done'),
+            child: Text(lang == 'es' ? 'Listo' : context.tr("Done")),
           ),
         ],
       ),

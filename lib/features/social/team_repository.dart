@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -104,6 +105,9 @@ class TeamRepository {
 
   Future<String> photoUrl(String photoPath) =>
       _storage.ref(photoPath).getDownloadURL();
+
+  Future<Uint8List?> photoBytes(String photoPath) =>
+      _storage.ref(photoPath).getData(5 * 1024 * 1024);
 
   Future<String> _uploadPhoto(XFile image) async {
     final bytes = await image.readAsBytes();

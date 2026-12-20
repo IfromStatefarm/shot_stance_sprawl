@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_text.dart';
 import '../../account/account.dart';
 import '../../drill/presentation/drill_runner_screen.dart';
 import '../../drill/providers.dart';
@@ -56,25 +57,26 @@ class _SharedWorkoutInboxScreenState
       length: SharedWorkoutInboxSection.values.length,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(isEs ? 'Workouts compartidos' : 'Shared workouts'),
+          title: Text(
+              isEs ? 'Workouts compartidos' : context.tr("Shared workouts")),
           bottom: TabBar(
             tabs: [
               _InboxTab(
-                label: isEs ? 'Nuevos' : 'New',
+                label: isEs ? 'Nuevos' : context.tr("New"),
                 count: inbox
                     .section(SharedWorkoutInboxSection.newWorkouts)
                     .shares
                     .length,
               ),
               _InboxTab(
-                label: isEs ? 'Programados' : 'Scheduled',
+                label: isEs ? 'Programados' : context.tr("Scheduled"),
                 count: inbox
                     .section(SharedWorkoutInboxSection.scheduled)
                     .shares
                     .length,
               ),
               _InboxTab(
-                label: isEs ? 'Completados' : 'Completed',
+                label: isEs ? 'Completados' : context.tr("Completed"),
                 count: inbox
                     .section(SharedWorkoutInboxSection.completed)
                     .shares
@@ -90,14 +92,14 @@ class _SharedWorkoutInboxScreenState
                 icon: Icons.cloud_off_outlined,
                 text: isEs
                     ? 'Sin conexion. Mostrando workouts guardados.'
-                    : 'Offline. Showing saved workouts.',
+                    : context.tr("Offline. Showing saved workouts."),
               )
             else if (inbox.liveError != null)
               _InboxBanner(
                 icon: Icons.sync_problem_outlined,
                 text: isEs
                     ? 'Las actualizaciones en vivo estan pausadas.'
-                    : 'Live updates are temporarily paused.',
+                    : context.tr("Live updates are temporarily paused."),
               ),
             Expanded(
               child: TabBarView(
@@ -198,7 +200,7 @@ class _SharedWorkoutInboxScreenState
     );
     if (!scheduledFor.isAfter(now)) {
       _showMessage(
-        isEs ? 'Elige una hora futura.' : 'Choose a future time.',
+        isEs ? 'Elige una hora futura.' : context.tr("Choose a future time."),
       );
       return;
     }
@@ -228,10 +230,10 @@ class _SharedWorkoutInboxScreenState
         reminderScheduled
             ? (isEs
                 ? 'Workout programado. Te avisaremos antes.'
-                : 'Workout scheduled. We’ll remind you beforehand.')
+                : context.tr("Workout scheduled. We’ll remind you beforehand."))
             : (isEs
                 ? 'Workout programado. Los avisos estan desactivados.'
-                : 'Workout scheduled. Notifications are off.'),
+                : context.tr("Workout scheduled. Notifications are off.")),
       );
     } catch (error) {
       _showError(error);
@@ -252,7 +254,7 @@ class _SharedWorkoutInboxScreenState
       _showMessage(
         isEs
             ? 'Horario eliminado. El workout esta en Nuevos.'
-            : 'Schedule removed. The workout is back in New.',
+            : context.tr("Schedule removed. The workout is back in New."),
       );
     } catch (error) {
       _showError(error);
@@ -271,7 +273,9 @@ class _SharedWorkoutInboxScreenState
       if (!mounted) return;
       if (sheetContext.mounted) Navigator.of(sheetContext).pop();
       _showMessage(
-        isEs ? 'Guardado en Nuevos para despues.' : 'Saved in New for later.',
+        isEs
+            ? 'Guardado en Nuevos para despues.'
+            : context.tr("Saved in New for later."),
       );
     } catch (error) {
       _showError(error);
@@ -286,20 +290,21 @@ class _SharedWorkoutInboxScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(isEs ? 'Rechazar workout?' : 'Decline workout?'),
+        title:
+            Text(isEs ? 'Rechazar workout?' : context.tr("Decline workout?")),
         content: Text(
           isEs
               ? 'Se quitara de tu inbox.'
-              : 'It will be removed from your inbox.',
+              : context.tr("It will be removed from your inbox."),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(isEs ? 'Cancelar' : 'Cancel'),
+            child: Text(isEs ? 'Cancelar' : context.tr("Cancel")),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(isEs ? 'Rechazar' : 'Decline'),
+            child: Text(isEs ? 'Rechazar' : context.tr("Decline")),
           ),
         ],
       ),
@@ -311,7 +316,8 @@ class _SharedWorkoutInboxScreenState
           .decline(share);
       if (!mounted) return;
       if (sheetContext.mounted) Navigator.of(sheetContext).pop();
-      _showMessage(isEs ? 'Workout rechazado.' : 'Workout declined.');
+      _showMessage(
+          isEs ? 'Workout rechazado.' : context.tr("Workout declined."));
     } catch (error) {
       _showError(error);
     }
@@ -322,7 +328,8 @@ class _SharedWorkoutInboxScreenState
       await ref
           .read(sharedWorkoutInboxControllerProvider.notifier)
           .sendFistBump(share);
-      _showMessage(isEs ? 'Punito enviado.' : 'Fist bump sent.');
+      if (!mounted) return;
+      _showMessage(isEs ? 'Punito enviado.' : context.tr("Fist bump sent."));
     } catch (error) {
       _showError(error);
     }
@@ -370,22 +377,24 @@ class _InboxSectionView extends StatelessWidget {
       return _InboxStateMessage(
         icon: isOffline ? Icons.cloud_off_outlined : Icons.error_outline,
         title: isOffline
-            ? (isEs ? 'Estas sin conexion' : 'You are offline')
-            : (isEs ? 'No pudimos cargar el inbox' : 'Could not load inbox'),
+            ? (isEs ? 'Estas sin conexion' : context.tr("You are offline"))
+            : (isEs
+                ? 'No pudimos cargar el inbox'
+                : context.tr("Could not load inbox")),
         subtitle: isOffline
             ? (isEs
                 ? 'Conectate para descargar estos workouts.'
-                : 'Connect to download these workouts.')
+                : context.tr("Connect to download these workouts."))
             : accountErrorMessage(state.error!),
-        buttonLabel: isEs ? 'Reintentar' : 'Retry',
+        buttonLabel: isEs ? 'Reintentar' : context.tr("Retry"),
         onPressed: onRetry,
       );
     }
     if (state.shares.isEmpty) {
       return _InboxStateMessage(
         icon: _emptyIcon(section),
-        title: _emptyTitle(section, isEs),
-        subtitle: _emptySubtitle(section, isEs),
+        title: _emptyTitle(context, section, isEs),
+        subtitle: _emptySubtitle(context, section, isEs),
       );
     }
 
@@ -484,11 +493,13 @@ class _SharedWorkoutCard extends StatelessWidget {
                       children: [
                         Text(
                           sender?.displayName ??
-                              (isEs ? 'Un integrante' : 'A teammate'),
+                              (isEs
+                                  ? 'Un integrante'
+                                  : context.tr("A teammate")),
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                         Text(
-                          _receivedLabel(share.sentAt, isEs),
+                          _receivedLabel(context, share.sentAt, isEs),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -523,13 +534,13 @@ class _SharedWorkoutCard extends StatelessWidget {
                 children: [
                   _WorkoutFact(
                     icon: Icons.timer_outlined,
-                    text: _durationLabel(snapshot.durationSeconds),
+                    text: _durationLabel(context, snapshot.durationSeconds),
                   ),
                   _WorkoutFact(
                     icon: Icons.speed_rounded,
                     text: isEs
                         ? 'Nivel ${snapshot.difficulty}'
-                        : 'Level ${snapshot.difficulty}',
+                        : context.tr("Level {0}", args: [snapshot.difficulty]),
                   ),
                 ],
               ),
@@ -620,10 +631,12 @@ class _WorkoutDetailsSheet extends ConsumerWidget {
               isRecipient
                   ? (isEs
                       ? 'De ${friend?.displayName ?? 'un integrante'}'
-                      : 'From ${friend?.displayName ?? 'a teammate'}')
+                      : context.tr("From {0}",
+                          args: [friend?.displayName ?? 'a teammate']))
                   : (isEs
                       ? 'Enviado a ${friend?.displayName ?? 'un integrante'}'
-                      : 'Sent to ${friend?.displayName ?? 'a teammate'}'),
+                      : context.tr("Sent to {0}",
+                          args: [friend?.displayName ?? 'a teammate'])),
             ),
             if (share.senderMessage?.trim().isNotEmpty == true) ...[
               const SizedBox(height: 14),
@@ -636,20 +649,20 @@ class _WorkoutDetailsSheet extends ConsumerWidget {
               children: [
                 _WorkoutFact(
                   icon: Icons.timer_outlined,
-                  text: _durationLabel(snapshot.durationSeconds),
+                  text: _durationLabel(context, snapshot.durationSeconds),
                 ),
                 _WorkoutFact(
                   icon: Icons.speed_rounded,
                   text: isEs
                       ? 'Nivel ${snapshot.difficulty}'
-                      : 'Level ${snapshot.difficulty}',
+                      : context.tr("Level {0}", args: [snapshot.difficulty]),
                 ),
                 _WorkoutStatusChip(status: share.status, isEs: isEs),
               ],
             ),
             const SizedBox(height: 14),
             Text(
-              isEs ? 'Movimientos' : 'Movements',
+              isEs ? 'Movimientos' : context.tr("Movements"),
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 4),
@@ -657,8 +670,8 @@ class _WorkoutDetailsSheet extends ConsumerWidget {
             if (share.scheduledFor != null) ...[
               const SizedBox(height: 12),
               Text(
-                '${isEs ? 'Programado' : 'Scheduled'}: '
-                '${_dateTimeLabel(share.scheduledFor!)}',
+                '${isEs ? 'Programado' : context.tr("Scheduled")}: '
+                '${_dateTimeLabel(context, share.scheduledFor!)}',
               ),
             ],
             if (share.recipientResultSummary != null) ...[
@@ -666,7 +679,9 @@ class _WorkoutDetailsSheet extends ConsumerWidget {
               Text(
                 isEs
                     ? '${share.recipientResultSummary!.calloutsCompleted} comandos completados'
-                    : '${share.recipientResultSummary!.calloutsCompleted} callouts completed',
+                    : context.tr("{0} callouts completed", args: [
+                        share.recipientResultSummary!.calloutsCompleted
+                      ]),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ],
@@ -677,22 +692,23 @@ class _WorkoutDetailsSheet extends ConsumerWidget {
               FilledButton.tonalIcon(
                 onPressed: onFistBump,
                 icon: const Icon(Icons.sports_mma_outlined),
-                label: Text(isEs ? 'Enviar punito' : 'Send Fist Bump'),
+                label:
+                    Text(isEs ? 'Enviar punito' : context.tr("Send Fist Bump")),
               ),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text(isEs ? 'Listo' : 'Done'),
+                child: Text(isEs ? 'Listo' : context.tr("Done")),
               ),
             ] else if (!isRecipient)
               FilledButton.tonal(
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text(isEs ? 'Listo' : 'Done'),
+                child: Text(isEs ? 'Listo' : context.tr("Done")),
               )
             else ...[
               FilledButton.icon(
                 onPressed: onStartNow,
                 icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(isEs ? 'Empezar ahora' : 'Start Now'),
+                label: Text(isEs ? 'Empezar ahora' : context.tr("Start Now")),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
@@ -700,8 +716,10 @@ class _WorkoutDetailsSheet extends ConsumerWidget {
                 icon: const Icon(Icons.event_available_outlined),
                 label: Text(
                   share.status == WorkoutShareStatus.scheduled
-                      ? (isEs ? 'Cambiar horario' : 'Reschedule')
-                      : (isEs ? 'Aceptar y programar' : 'Accept & Schedule'),
+                      ? (isEs ? 'Cambiar horario' : context.tr("Reschedule"))
+                      : (isEs
+                          ? 'Aceptar y programar'
+                          : context.tr("Accept & Schedule")),
                 ),
               ),
               if (share.status == WorkoutShareStatus.scheduled)
@@ -709,14 +727,16 @@ class _WorkoutDetailsSheet extends ConsumerWidget {
                   onPressed: onRemoveSchedule,
                   icon: const Icon(Icons.event_busy_outlined),
                   label: Text(
-                    isEs ? 'Eliminar horario' : 'Remove schedule',
+                    isEs ? 'Eliminar horario' : context.tr("Remove schedule"),
                   ),
                 )
               else
                 TextButton.icon(
                   onPressed: onSaveForLater,
                   icon: const Icon(Icons.bookmark_add_outlined),
-                  label: Text(isEs ? 'Guardar para despues' : 'Save for Later'),
+                  label: Text(isEs
+                      ? 'Guardar para despues'
+                      : context.tr("Save for Later")),
                 ),
               TextButton.icon(
                 onPressed: onDecline,
@@ -724,7 +744,7 @@ class _WorkoutDetailsSheet extends ConsumerWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: Theme.of(context).colorScheme.error,
                 ),
-                label: Text(isEs ? 'Rechazar' : 'Decline'),
+                label: Text(isEs ? 'Rechazar' : context.tr("Decline")),
               ),
             ],
           ],
@@ -817,7 +837,7 @@ class _WorkoutStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Chip(
       visualDensity: VisualDensity.compact,
-      label: Text(_statusLabel(status, isEs)),
+      label: Text(_statusLabel(context, status, isEs)),
     );
   }
 }
@@ -848,7 +868,7 @@ class _PaginationFooter extends StatelessWidget {
           child: TextButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
-            label: Text(isEs ? 'Reintentar' : 'Retry loading more'),
+            label: Text(isEs ? 'Reintentar' : context.tr("Retry loading more")),
           ),
         ),
       );
@@ -862,7 +882,7 @@ class _PaginationFooter extends StatelessWidget {
         child: TextButton.icon(
           onPressed: onRetry,
           icon: const Icon(Icons.expand_more),
-          label: Text(isEs ? 'Cargar mas' : 'Load more'),
+          label: Text(isEs ? 'Cargar mas' : context.tr("Load more")),
         ),
       ),
     );
@@ -924,67 +944,79 @@ IconData _emptyIcon(SharedWorkoutInboxSection section) => switch (section) {
       SharedWorkoutInboxSection.completed => Icons.emoji_events_outlined,
     };
 
-String _emptyTitle(SharedWorkoutInboxSection section, bool isEs) =>
+String _emptyTitle(
+        BuildContext context, SharedWorkoutInboxSection section, bool isEs) =>
     switch (section) {
       SharedWorkoutInboxSection.newWorkouts =>
-        isEs ? 'No hay workouts nuevos' : 'No new workouts',
+        isEs ? 'No hay workouts nuevos' : context.tr("No new workouts"),
       SharedWorkoutInboxSection.scheduled =>
-        isEs ? 'Nada programado' : 'Nothing scheduled',
+        isEs ? 'Nada programado' : context.tr("Nothing scheduled"),
       SharedWorkoutInboxSection.completed =>
-        isEs ? 'Ninguno completado aun' : 'Nothing completed yet',
+        isEs ? 'Ninguno completado aun' : context.tr("Nothing completed yet"),
     };
 
-String _emptySubtitle(SharedWorkoutInboxSection section, bool isEs) =>
+String _emptySubtitle(
+        BuildContext context, SharedWorkoutInboxSection section, bool isEs) =>
     switch (section) {
       SharedWorkoutInboxSection.newWorkouts => isEs
           ? 'Los workouts que te envíen tus integrantes aparecerán aquí.'
-          : 'Workouts teammates send you will appear here.',
+          : context.tr("Workouts teammates send you will appear here."),
       SharedWorkoutInboxSection.scheduled => isEs
           ? 'Acepta un workout y elige cuando hacerlo.'
-          : 'Accept a workout and choose when to do it.',
+          : context.tr("Accept a workout and choose when to do it."),
       SharedWorkoutInboxSection.completed => isEs
           ? 'Los workouts del equipo terminados aparecerán aquí.'
-          : 'Finished team workouts will appear here.',
+          : context.tr("Finished team workouts will appear here."),
     };
 
-String _statusLabel(WorkoutShareStatus status, bool isEs) => switch (status) {
-      WorkoutShareStatus.sent => isEs ? 'Nuevo' : 'New',
-      WorkoutShareStatus.accepted => isEs ? 'Guardado' : 'Saved',
-      WorkoutShareStatus.scheduled => isEs ? 'Programado' : 'Scheduled',
-      WorkoutShareStatus.started => isEs ? 'Iniciado' : 'Started',
-      WorkoutShareStatus.completed => isEs ? 'Completado' : 'Completed',
-      WorkoutShareStatus.declined => isEs ? 'Rechazado' : 'Declined',
+String _statusLabel(
+        BuildContext context, WorkoutShareStatus status, bool isEs) =>
+    switch (status) {
+      WorkoutShareStatus.sent => isEs ? 'Nuevo' : context.tr("New"),
+      WorkoutShareStatus.accepted => isEs ? 'Guardado' : context.tr("Saved"),
+      WorkoutShareStatus.scheduled =>
+        isEs ? 'Programado' : context.tr("Scheduled"),
+      WorkoutShareStatus.started => isEs ? 'Iniciado' : context.tr("Started"),
+      WorkoutShareStatus.completed =>
+        isEs ? 'Completado' : context.tr("Completed"),
+      WorkoutShareStatus.declined =>
+        isEs ? 'Rechazado' : context.tr("Declined"),
     };
 
-String _durationLabel(int seconds) {
+String _durationLabel(BuildContext context, int seconds) {
   final minutes = (seconds / 60).ceil();
-  return '$minutes min';
+  return context.tr('{0} min', args: [minutes]);
 }
 
-String _receivedLabel(DateTime? sentAt, bool isEs) {
-  if (sentAt == null) return isEs ? 'Recibido ahora' : 'Received now';
+String _receivedLabel(BuildContext context, DateTime? sentAt, bool isEs) {
+  if (sentAt == null) {
+    return isEs ? 'Recibido ahora' : context.tr("Received now");
+  }
   final difference = DateTime.now().difference(sentAt.toLocal());
-  if (difference.inMinutes < 1) return isEs ? 'Ahora' : 'Just now';
+  if (difference.inMinutes < 1) return isEs ? 'Ahora' : context.tr("Just now");
   if (difference.inHours < 1) {
     return isEs
         ? 'Hace ${difference.inMinutes} min'
-        : '${difference.inMinutes} min ago';
+        : context.tr("{0} min ago", args: [difference.inMinutes]);
   }
   if (difference.inDays < 1) {
     return isEs
         ? 'Hace ${difference.inHours} h'
-        : '${difference.inHours} hr ago';
+        : context.tr("{0} hr ago", args: [difference.inHours]);
   }
   if (difference.inDays < 7) {
     return isEs
         ? 'Hace ${difference.inDays} dias'
-        : '${difference.inDays} days ago';
+        : context.tr("{0} days ago", args: [difference.inDays]);
   }
-  return _dateTimeLabel(sentAt);
+  return _dateTimeLabel(context, sentAt);
 }
 
-String _dateTimeLabel(DateTime value) {
+String _dateTimeLabel(BuildContext context, DateTime value) {
   final local = value.toLocal();
+  if (AppLanguageScope.languageOf(context) == 'ru') {
+    return '${local.day}.${local.month}.${local.year} ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+  }
   final hour = local.hour == 0
       ? 12
       : local.hour > 12

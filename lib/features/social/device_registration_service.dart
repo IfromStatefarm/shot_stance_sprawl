@@ -51,7 +51,7 @@ class DeviceRegistrationService {
     if (token != null && token.isNotEmpty) await _saveToken(token);
     if (_disposed) return;
     _tokenSubscription = _messaging.onTokenRefresh.listen(
-      (token) => unawaited(_saveToken(token)),
+      (token) => unawaited(_saveTokenSafely(token)),
       onError: (Object error) {
         debugPrint('FCM token refresh failed: $error');
       },
@@ -81,6 +81,14 @@ class DeviceRegistrationService {
       'platform': defaultTargetPlatform.name,
       'lastActiveAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+  }
+
+  Future<void> _saveTokenSafely(String token) async {
+    try {
+      await _saveToken(token);
+    } catch (error) {
+      debugPrint('Could not refresh this FCM device registration: $error');
+    }
   }
 
   bool get _supportsMessaging =>

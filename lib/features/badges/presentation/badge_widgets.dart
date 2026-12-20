@@ -1,19 +1,18 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Badge;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_text.dart';
 import '../../../app_theme.dart';
 import '../badge_models.dart';
+import '../badge_progressions.dart';
 import '../badge_progress_provider.dart';
+import 'badge_artwork.dart';
 
 class HomeBadgeChases extends ConsumerWidget {
-  final bool isEs;
-
-  const HomeBadgeChases({
-    super.key,
-    this.isEs = false,
-  });
+  const HomeBadgeChases({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,6 +20,7 @@ class HomeBadgeChases extends ConsumerWidget {
     if (chases.isEmpty) return const SizedBox.shrink();
 
     return Container(
+      key: const Key('home-badge-chases'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppBrandColors.black,
@@ -36,22 +36,6 @@ class HomeBadgeChases extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.auto_awesome, color: AppBrandColors.gold),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  isEs ? 'Persiguiendo ahora' : 'Chasing Now',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppBrandColors.white,
-                        fontWeight: FontWeight.w900,
-                      ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
           for (final badge in chases) ...[
             _HomeChaseRow(badge: badge),
             if (badge != chases.last) const SizedBox(height: 8),
@@ -72,7 +56,7 @@ class BadgeProgressSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final badges = ref.watch(badgeViewsProvider);
+    final badges = ref.watch(visibleBadgeViewsProvider);
     final almostThere = ref.watch(almostThereBadgesProvider);
     final recentlyEarned = ref.watch(recentlyEarnedBadgesProvider);
     final moveMastery = badges.where((badge) {
@@ -103,46 +87,55 @@ class BadgeProgressSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _BadgeSection(
-          title: isEs ? 'Casi listo' : 'Almost There',
+          title: isEs ? 'Casi listo' : context.tr("Almost There"),
           badges: almostThere,
+          isEs: isEs,
           emptyText: isEs
               ? 'Completa mas reps para activar una persecucion.'
-              : 'Stack more reps to light up a chase.',
+              : context.tr("Stack more reps to light up a chase."),
         ),
         _BadgeSection(
-          title: isEs ? 'Ganadas recientemente' : 'Recently Earned',
+          title: isEs ? 'Ganadas recientemente' : context.tr("Recently Earned"),
           badges: recentlyEarned,
+          isEs: isEs,
           emptyText: isEs
               ? 'Tu primer badge aparecera aqui.'
-              : 'Your first unlocked badge will land here.',
+              : context.tr("Your first unlocked badge will land here."),
         ),
         _BadgeSection(
-          title: isEs ? 'Dominio de movimientos' : 'Move Mastery',
+          title: isEs ? 'Dominio de movimientos' : context.tr("Move Mastery"),
           badges: moveMastery,
+          isEs: isEs,
         ),
         _BadgeSection(
-          title: isEs ? 'Rachas' : 'Streaks',
+          title: isEs ? 'Rachas' : context.tr("Streaks"),
           badges: streaks,
+          isEs: isEs,
         ),
         _BadgeSection(
-          title: isEs ? 'Relevos sociales' : 'Social Relays',
+          title: isEs ? 'Relevos sociales' : context.tr("Social Relays"),
           badges: social,
+          isEs: isEs,
         ),
         _BadgeSection(
-          title: isEs ? 'Trabajo y combos' : 'Grind + Combos',
+          title: isEs ? 'Trabajo y combos' : context.tr("Grind + Combos"),
           badges: grindAndCombos,
+          isEs: isEs,
         ),
         _BadgeSection(
-          title: isEs ? 'Badges bonus' : 'Bonus Badges',
+          title: isEs ? 'Badges bonus' : context.tr("Bonus Badges"),
           badges: bonus,
+          isEs: isEs,
         ),
         _BadgeSection(
-          title: isEs ? 'Badges secretos' : 'Secret Badges',
+          title: isEs ? 'Badges secretos' : context.tr("Secret Badges"),
           badges: secrets,
+          isEs: isEs,
         ),
         _BadgeSection(
-          title: isEs ? 'Badges Coach Mode' : 'Coach Mode Badges',
+          title: isEs ? 'Badges Coach Mode' : context.tr("Coach Mode Badges"),
           badges: premium,
+          isEs: isEs,
         ),
       ],
     );
@@ -166,15 +159,16 @@ class WorkoutBadgeSummary extends ConsumerWidget {
     final badgesById = {
       for (final badge in ref.watch(badgeViewsProvider)) badge.id: badge,
     };
-    final unlocked = result.newlyUnlockedBadgeIds
+    final unlocked = collapseBadgeProgressions(result.newlyUnlockedBadgeIds
         .map((id) => badgesById[id])
         .whereType<Badge>()
-        .toList();
-    final updates = result.updatedBadgeIds
-        .where((id) => !result.newlyUnlockedBadgeIds.contains(id))
-        .map((id) => badgesById[id])
-        .whereType<Badge>()
-        .where((badge) => badge.currentProgress > 0)
+        .toList());
+    final updates = collapseBadgeProgressions(result.updatedBadgeIds
+            .where((id) => !result.newlyUnlockedBadgeIds.contains(id))
+            .map((id) => badgesById[id])
+            .whereType<Badge>()
+            .where((badge) => badge.currentProgress > 0)
+            .toList())
         .take(3)
         .toList();
     final almostThere = result.almostThereBadgeId == null
@@ -207,7 +201,9 @@ class WorkoutBadgeSummary extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  isEs ? 'Recompensas del drill' : 'Workout Rewards',
+                  isEs
+                      ? 'Recompensas del drill'
+                      : context.tr("Workout Rewards"),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w900,
                       ),
@@ -220,7 +216,7 @@ class WorkoutBadgeSummary extends ConsumerWidget {
             children: [
               Expanded(
                 child: _RewardStat(
-                  label: isEs ? 'Reps estimadas' : 'Estimated reps',
+                  label: isEs ? 'Reps estimadas' : context.tr("Estimated reps"),
                   value: _formatNumber(result.estimatedRepsEarned),
                   color: AppBrandColors.red,
                 ),
@@ -228,9 +224,9 @@ class WorkoutBadgeSummary extends ConsumerWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: _RewardStat(
-                  label: isEs ? 'Racha actual' : 'Current streak',
+                  label: isEs ? 'Racha actual' : context.tr("Current streak"),
                   value: '${result.currentStreak}',
-                  suffix: isEs ? ' dias' : ' days',
+                  suffix: isEs ? ' dias' : context.tr(" days"),
                   color: AppBrandColors.blue,
                 ),
               ),
@@ -239,7 +235,7 @@ class WorkoutBadgeSummary extends ConsumerWidget {
           if (unlocked.isNotEmpty) ...[
             const SizedBox(height: 14),
             Text(
-              isEs ? 'Recien desbloqueados' : 'Newly Unlocked',
+              isEs ? 'Recien desbloqueados' : context.tr("Newly Unlocked"),
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w900,
                   ),
@@ -254,6 +250,7 @@ class WorkoutBadgeSummary extends ConsumerWidget {
                     badge: unlocked[index],
                     compact: true,
                     highlight: true,
+                    isEs: isEs,
                   );
                 },
                 separatorBuilder: (_, __) => const SizedBox(width: 10),
@@ -263,7 +260,11 @@ class WorkoutBadgeSummary extends ConsumerWidget {
           ],
           if (updates.isNotEmpty) ...[
             const SizedBox(height: 14),
-            for (final badge in updates) _ProgressUpdateRow(badge: badge),
+            for (var index = 0; index < updates.length; index++)
+              _ProgressUpdateRow(
+                badge: updates[index],
+                animationDelay: Duration(milliseconds: 120 * index),
+              ),
           ],
           if (almostThere != null) ...[
             const SizedBox(height: 12),
@@ -286,24 +287,14 @@ class _HomeChaseRow extends StatelessWidget {
 
     return Row(
       children: [
-        SizedBox(
-          width: 42,
-          height: 42,
-          child: CustomPaint(
-            painter: _MiniRingPainter(
-              progress: badge.completionRatio,
-              color: color,
-            ),
-            child: Icon(_badgeIcon(badge.iconName), color: color, size: 19),
-          ),
-        ),
+        BadgeArtwork(badge: badge, width: 56, height: 42),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _chaseText(badge),
+                _chaseText(context, badge),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -332,11 +323,13 @@ class _HomeChaseRow extends StatelessWidget {
 class _BadgeSection extends StatelessWidget {
   final String title;
   final List<Badge> badges;
+  final bool isEs;
   final String? emptyText;
 
   const _BadgeSection({
     required this.title,
     required this.badges,
+    required this.isEs,
     this.emptyText,
   });
 
@@ -365,7 +358,7 @@ class _BadgeSection extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                emptyText ?? 'No badges here yet.',
+                emptyText ?? context.tr("No badges here yet."),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w700,
@@ -378,7 +371,10 @@ class _BadgeSection extends StatelessWidget {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemBuilder: (context, index) {
-                  return _BadgeTile(badge: visibleBadges[index]);
+                  return _BadgeTile(
+                    badge: visibleBadges[index],
+                    isEs: isEs,
+                  );
                 },
                 separatorBuilder: (_, __) => const SizedBox(width: 10),
                 itemCount: visibleBadges.length,
@@ -393,30 +389,33 @@ class _BadgeSection extends StatelessWidget {
 double _badgeTileHeight(BuildContext context, {bool compact = false}) {
   final extraTextHeight =
       math.max(0, MediaQuery.textScalerOf(context).scale(14) - 14);
-  return (compact ? 120 : 154) + extraTextHeight * 4;
+  // Leave room for the full 4:3 artwork and two lines each for the title
+  // and achievement label, including larger accessibility text sizes.
+  return (compact ? 204 : 216) + extraTextHeight * 4;
 }
 
 class _BadgeTile extends StatelessWidget {
   final Badge badge;
   final bool compact;
   final bool highlight;
+  final bool isEs;
 
   const _BadgeTile({
     required this.badge,
     this.compact = false,
     this.highlight = false,
+    this.isEs = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final color = badge.isUnlocked ? _tierColor(badge.tier) : Colors.grey;
-    final isLockedSecret = badge.isSecret && !badge.isUnlocked;
 
     return InkWell(
       borderRadius: BorderRadius.circular(8),
-      onTap: () => _showBadgeDetails(context, badge),
+      onTap: () => _showBadgeDetails(context, badge, isEs: isEs),
       child: Container(
-        width: compact ? 118 : 132,
+        width: compact ? 142 : 156,
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: badge.isUnlocked
@@ -441,42 +440,66 @@ class _BadgeTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Stack(
               children: [
-                SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: CustomPaint(
-                    painter: _MiniRingPainter(
-                      progress: badge.completionRatio,
-                      color: color,
-                      locked: !badge.isUnlocked,
-                    ),
-                    child: Icon(
-                      isLockedSecret ? Icons.lock : _badgeIcon(badge.iconName),
-                      color: color,
-                      size: 20,
-                    ),
+                BadgeArtwork(
+                  badge: badge,
+                  width: compact ? 122 : 136,
+                  height: compact ? 91.5 : 102,
+                ),
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: badge.isProgression
+                        ? FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: color.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                context.tr("{0} of {1}", args: [
+                                  badge.progressionLevel,
+                                  badge.progressionLevelCount
+                                ]),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      color: color,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                              ),
+                            ),
+                          )
+                        : badge.isPremium
+                            ? const Icon(
+                                Icons.workspace_premium,
+                                size: 17,
+                                color: AppBrandColors.gold,
+                              )
+                            : badge.isUnlocked
+                                ? const Icon(
+                                    Icons.check_circle,
+                                    size: 17,
+                                    color: Colors.green,
+                                  )
+                                : const SizedBox.shrink(),
                   ),
                 ),
-                const Spacer(),
-                if (badge.isPremium)
-                  const Icon(
-                    Icons.workspace_premium,
-                    size: 17,
-                    color: AppBrandColors.gold,
-                  )
-                else if (badge.isUnlocked)
-                  const Icon(
-                    Icons.check_circle,
-                    size: 17,
-                    color: Colors.green,
-                  ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              badge.displayTitle,
+              context.tr(badge.displayTitle),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -486,9 +509,16 @@ class _BadgeTile extends StatelessWidget {
             ),
             const Spacer(),
             Text(
-              '${_formatNumber(badge.currentProgress)} / '
-              '${_formatNumber(badge.targetProgress)}',
-              maxLines: 1,
+              badge.isUnlocked
+                  ? badge.earnedByPercent == null
+                      ? (isEs
+                          ? 'Porcentaje no disponible'
+                          : context.tr("Achievement rate unavailable"))
+                      : '${_formatAchievementPercent(badge.earnedByPercent!)} '
+                          '${isEs ? 'de luchadores' : context.tr("of wrestlers")}'
+                  : '${_formatNumber(badge.currentProgress)} / '
+                      '${_formatNumber(badge.targetProgress)}',
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: color,
@@ -555,8 +585,12 @@ class _RewardStat extends StatelessWidget {
 
 class _ProgressUpdateRow extends StatelessWidget {
   final Badge badge;
+  final Duration animationDelay;
 
-  const _ProgressUpdateRow({required this.badge});
+  const _ProgressUpdateRow({
+    required this.badge,
+    required this.animationDelay,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -565,14 +599,14 @@ class _ProgressUpdateRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          Icon(_badgeIcon(badge.iconName), color: color, size: 18),
+          BadgeArtwork(badge: badge, width: 40, height: 30),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  badge.displayTitle,
+                  context.tr(badge.displayTitle),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -580,14 +614,12 @@ class _ProgressUpdateRow extends StatelessWidget {
                       ),
                 ),
                 const SizedBox(height: 3),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: LinearProgressIndicator(
-                    value: badge.completionRatio,
-                    minHeight: 5,
-                    backgroundColor: color.withValues(alpha: 0.12),
-                    valueColor: AlwaysStoppedAnimation<Color>(color),
-                  ),
+                WorkoutProgressBar(
+                  value: badge.completionRatio,
+                  minHeight: 5,
+                  color: color,
+                  backgroundColor: color.withValues(alpha: 0.12),
+                  animationDelay: animationDelay,
                 ),
               ],
             ),
@@ -599,6 +631,138 @@ class _ProgressUpdateRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class WorkoutProgressBar extends StatefulWidget {
+  final double value;
+  final double minHeight;
+  final Color color;
+  final Color backgroundColor;
+  final Duration animationDelay;
+
+  const WorkoutProgressBar({
+    super.key,
+    required this.value,
+    required this.minHeight,
+    required this.color,
+    required this.backgroundColor,
+    this.animationDelay = Duration.zero,
+  });
+
+  @override
+  State<WorkoutProgressBar> createState() => _WorkoutProgressBarState();
+}
+
+class _WorkoutProgressBarState extends State<WorkoutProgressBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _fillAnimation;
+  late final Animation<double> _pulseAnimation;
+  Timer? _startTimer;
+  bool _hasConfiguredAnimation = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 1350),
+      vsync: this,
+    );
+    _fillAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0, 0.72, curve: Curves.easeOutCubic),
+    );
+    _pulseAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: ConstantTween<double>(1),
+        weight: 74,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1, end: 1.18).chain(
+          CurveTween(curve: Curves.easeOut),
+        ),
+        weight: 10,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.18, end: 0.98).chain(
+          CurveTween(curve: Curves.easeInOut),
+        ),
+        weight: 9,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 0.98, end: 1).chain(
+          CurveTween(curve: Curves.easeOut),
+        ),
+        weight: 7,
+      ),
+    ]).animate(_controller);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hasConfiguredAnimation) return;
+    _hasConfiguredAnimation = true;
+
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+      return;
+    }
+
+    _startTimer = Timer(widget.animationDelay, () {
+      if (mounted) _controller.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _startTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final targetValue = widget.value.clamp(0.0, 1.0);
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final pulseScale = _pulseAnimation.value;
+        final glowStrength = ((pulseScale - 1) / 0.18).clamp(0.0, 1.0);
+
+        return Transform.scale(
+          alignment: Alignment.center,
+          scaleY: pulseScale,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.minHeight),
+              boxShadow: glowStrength == 0
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: widget.color.withValues(
+                          alpha: 0.28 * glowStrength,
+                        ),
+                        blurRadius: 8 * glowStrength,
+                        spreadRadius: glowStrength,
+                      ),
+                    ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(widget.minHeight),
+              child: LinearProgressIndicator(
+                value: targetValue * _fillAnimation.value,
+                minHeight: widget.minHeight,
+                backgroundColor: widget.backgroundColor,
+                valueColor: AlwaysStoppedAnimation<Color>(widget.color),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -623,7 +787,10 @@ class _AlmostThereNudge extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Only ${_remainingText(badge)} until ${badge.displayTitle}.',
+              context.tr("Only {0} until {1}.", args: [
+                _remainingText(context, badge),
+                context.tr(badge.displayTitle)
+              ]),
               style: const TextStyle(fontWeight: FontWeight.w900),
             ),
           ),
@@ -633,196 +800,202 @@ class _AlmostThereNudge extends StatelessWidget {
   }
 }
 
-class _MiniRingPainter extends CustomPainter {
-  final double progress;
-  final Color color;
-  final bool locked;
-
-  const _MiniRingPainter({
-    required this.progress,
-    required this.color,
-    this.locked = false,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final strokeWidth = math.max(3.0, size.shortestSide * 0.1);
-    final rect = Offset(strokeWidth / 2, strokeWidth / 2) &
-        Size(size.width - strokeWidth, size.height - strokeWidth);
-    const start = -math.pi / 2;
-    final track = Paint()
-      ..color = color.withValues(alpha: locked ? 0.16 : 0.22)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-    final fill = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawArc(rect, start, math.pi * 2, false, track);
-    canvas.drawArc(
-      rect,
-      start,
-      math.pi * 2 * progress.clamp(0.0, 1.0),
-      false,
-      fill,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _MiniRingPainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-        oldDelegate.color != color ||
-        oldDelegate.locked != locked;
-  }
-}
-
-void _showBadgeDetails(BuildContext context, Badge badge) {
+void _showBadgeDetails(
+  BuildContext context,
+  Badge badge, {
+  required bool isEs,
+}) {
   final color = badge.isUnlocked ? _tierColor(badge.tier) : Colors.grey;
 
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     builder: (context) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                SizedBox(
-                  width: 56,
-                  height: 56,
-                  child: CustomPaint(
-                    painter: _MiniRingPainter(
-                      progress: badge.completionRatio,
-                      color: color,
-                      locked: !badge.isUnlocked,
-                    ),
-                    child: Icon(
-                      badge.isSecret && !badge.isUnlocked
-                          ? Icons.lock
-                          : _badgeIcon(badge.iconName),
-                      color: color,
+      return SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                  child: BadgeArtwork(badge: badge, width: 240, height: 180)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr(badge.displayTitle),
+                          style:
+                              Theme.of(context).textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                        ),
+                        Text(
+                          badge.isProgression
+                              ? '${isEs ? 'Nivel' : context.tr("Level")} '
+                                  '${badge.progressionLevel} '
+                                  '${isEs ? 'de' : context.tr("of")} '
+                                  '${badge.progressionLevelCount} • '
+                                  '${context.tr(badge.tier.label)} • ${context.tr(badge.category.id)}'
+                              : '${context.tr(badge.tier.label)} • ${context.tr(badge.category.id)}',
+                          style: TextStyle(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Text(
+                context.tr(badge.displayDescription),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: badge.completionRatio,
+                  minHeight: 9,
+                  backgroundColor: color.withValues(alpha: 0.14),
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        badge.displayTitle,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w900,
-                            ),
-                      ),
-                      Text(
-                        '${badge.tier.label} • ${badge.category.id}',
+              ),
+              const SizedBox(height: 8),
+              Text(
+                context.tr("Progress: {0} / {1}", args: [
+                  _formatNumber(badge.currentProgress),
+                  _formatNumber(badge.targetProgress)
+                ]),
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+              if (badge.unlockedAt != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  context.tr("Unlocked: {0}",
+                      args: [_formatDate(badge.unlockedAt!)]),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(Icons.groups_rounded, size: 18, color: color),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        badge.earnedByPercent == null
+                            ? (isEs
+                                ? 'Porcentaje de logro no disponible'
+                                : context.tr("Achievement rate unavailable"))
+                            : '${_formatAchievementPercent(badge.earnedByPercent!)} '
+                                '${isEs ? 'de luchadores ganaron este badge' : context.tr("of wrestlers earned this badge")}',
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+              ] else if (badge.isSecret && badge.hint != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  context.tr("Hint: {0}", args: [context.tr(badge.hint!)]),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 18),
-            Text(
-              badge.displayDescription,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-            const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: badge.completionRatio,
-                minHeight: 9,
-                backgroundColor: color.withValues(alpha: 0.14),
-                valueColor: AlwaysStoppedAnimation<Color>(color),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Progress: ${_formatNumber(badge.currentProgress)} / '
-              '${_formatNumber(badge.targetProgress)}',
-              style: const TextStyle(fontWeight: FontWeight.w900),
-            ),
-            if (badge.unlockedAt != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Unlocked: ${_formatDate(badge.unlockedAt!)}',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ] else if (badge.isSecret && badge.hint != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Hint: ${badge.hint}',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
             ],
-          ],
+          ),
         ),
       );
     },
   );
 }
 
-String _chaseText(Badge badge) {
-  if (badge.category == BadgeCategory.combo) {
-    return 'Complete ${badge.displayTitle}';
-  }
-  return '${_remainingText(badge)} away from ${badge.displayTitle}';
+String _formatAchievementPercent(double value) {
+  final percent = value.clamp(0, 100).toDouble();
+  if (percent > 0 && percent < 0.1) return '<0.1%';
+  if (percent == percent.roundToDouble()) return '${percent.toInt()}%';
+  return percent < 10
+      ? '${percent.toStringAsFixed(2)}%'
+      : '${percent.toStringAsFixed(1)}%';
 }
 
-String _remainingText(Badge badge) {
+String _chaseText(BuildContext context, Badge badge) {
+  if (badge.category == BadgeCategory.combo) {
+    return context.tr("Complete {0}", args: [context.tr(badge.displayTitle)]);
+  }
+  return context.tr("{0} away from {1}",
+      args: [_remainingText(context, badge), context.tr(badge.displayTitle)]);
+}
+
+String _remainingText(BuildContext context, Badge badge) {
   final remaining =
       (badge.targetProgress - badge.currentProgress).clamp(0, 1 << 30);
-  final unit = _unitFor(badge, remaining);
+  final unit = _unitFor(context, badge, remaining);
   return '${_formatNumber(remaining)} $unit';
 }
 
-String _unitFor(Badge badge, int value) {
+String _unitFor(BuildContext context, Badge badge, int value) {
   final plural = value == 1 ? '' : 's';
-  if (badge.category == BadgeCategory.streak) return 'day$plural';
+  if (badge.category == BadgeCategory.streak) {
+    return context.tr("day{0}", args: [plural]);
+  }
   if (badge.category == BadgeCategory.social) {
     if (badge.iconName == 'partner' || badge.iconName == 'crew') {
-      return 'week$plural';
+      return context.tr("week{0}", args: [plural]);
     }
     if (badge.iconName == 'relay' || badge.iconName == 'friend_workout') {
-      return 'day$plural';
+      return context.tr("day{0}", args: [plural]);
     }
-    if (badge.id == 'social_first_share') return 'workout';
-    if (badge.id == 'social_first_relay') return 'relay';
-    return 'point$plural';
+    if (badge.id == 'social_first_share') return context.tr("workout");
+    if (badge.id == 'social_first_relay') return context.tr("relay");
+    return context.tr("point{0}", args: [plural]);
   }
   if (badge.category == BadgeCategory.timedMastery || badge.metricLooksTimed) {
-    return 'minute$plural';
+    return context.tr("minute{0}", args: [plural]);
   }
-  if (badge.iconName == 'sprawl') return 'sprawl$plural';
-  if (badge.iconName == 'overtime') return 'overtime workout$plural';
-  if (badge.iconName == 'fake') return 'fake$plural';
-  if (badge.iconName == 'down_block') return 'down block$plural';
-  if (badge.iconName == 'circle') return 'circle callout$plural';
-  if (badge.iconName == 'snap_down') return 'snap down$plural';
-  if (badge.iconName == 'level_change') return 'level change$plural';
-  if (badge.category == BadgeCategory.grind) return 'workout$plural';
-  return 'rep$plural';
+  if (badge.iconName == 'sprawl') {
+    return context.tr("sprawl{0}", args: [plural]);
+  }
+  if (badge.iconName == 'overtime') {
+    return context.tr("overtime workout{0}", args: [plural]);
+  }
+  if (badge.iconName == 'fake') return context.tr("fake{0}", args: [plural]);
+  if (badge.iconName == 'down_block') {
+    return context.tr("down block{0}", args: [plural]);
+  }
+  if (badge.iconName == 'circle') {
+    return context.tr("circle callout{0}", args: [plural]);
+  }
+  if (badge.iconName == 'snap_down') {
+    return context.tr("snap down{0}", args: [plural]);
+  }
+  if (badge.iconName == 'level_change') {
+    return context.tr("level change{0}", args: [plural]);
+  }
+  if (badge.iconName == 'calories') {
+    return context.tr("calorie{0}", args: [plural]);
+  }
+  if (badge.category == BadgeCategory.grind) {
+    return context.tr("workout{0}", args: [plural]);
+  }
+  return context.tr("rep{0}", args: [plural]);
 }
 
 extension on Badge {
@@ -832,63 +1005,6 @@ extension on Badge {
       iconName == 'hand_fight' ||
       iconName == 'high_knees' ||
       iconName == 'foot_fire';
-}
-
-IconData _badgeIcon(String iconName) {
-  switch (iconName) {
-    case 'shot':
-      return Icons.sports_mma;
-    case 'sprawl':
-      return Icons.keyboard_double_arrow_down;
-    case 'stance':
-      return Icons.accessibility_new;
-    case 'fake':
-      return Icons.bolt;
-    case 'down_block':
-      return Icons.shield;
-    case 'circle':
-      return Icons.rotate_right;
-    case 'snap_down':
-      return Icons.pan_tool_alt;
-    case 'hand_fight':
-      return Icons.back_hand;
-    case 'level_change':
-      return Icons.swap_vert;
-    case 'high_knees':
-      return Icons.directions_run;
-    case 'foot_fire':
-      return Icons.local_fire_department;
-    case 'streak':
-      return Icons.local_fire_department;
-    case 'grind':
-      return Icons.fitness_center;
-    case 'timer':
-      return Icons.timer;
-    case 'difficulty':
-      return Icons.speed;
-    case 'combo':
-      return Icons.hub;
-    case 'season':
-      return Icons.emoji_events;
-    case 'overtime':
-      return Icons.more_time;
-    case 'premium':
-      return Icons.workspace_premium;
-    case 'social':
-      return Icons.people_alt;
-    case 'relay':
-      return Icons.sync_alt;
-    case 'friend_workout':
-      return Icons.fitness_center;
-    case 'partner':
-      return Icons.handshake;
-    case 'crew':
-      return Icons.groups;
-    case 'secret':
-      return Icons.lock;
-    default:
-      return Icons.military_tech;
-  }
 }
 
 Color _tierColor(BadgeTier tier) {

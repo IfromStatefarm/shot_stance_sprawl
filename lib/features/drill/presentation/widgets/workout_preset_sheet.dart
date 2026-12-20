@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../l10n/app_text.dart';
 import '../../../../app_theme.dart';
 import '../../../compliance/compliance.dart';
 import '../../workout_presets.dart';
@@ -42,7 +43,10 @@ class _WorkoutPresetSheetState extends ConsumerState<WorkoutPresetSheet> {
         box == null ? null : box.localToGlobal(Offset.zero) & box.size;
     await SharePlus.instance.share(
       ShareParams(
-        text: workoutSharingText(preset, isEs: widget.isEs),
+        text: workoutSharingText(
+            languageCode: AppLanguageScope.languageOf(context),
+            preset,
+            isEs: widget.isEs),
         subject: 'Snap & Go Workout',
         sharePositionOrigin: origin,
       ),
@@ -54,134 +58,85 @@ class _WorkoutPresetSheetState extends ConsumerState<WorkoutPresetSheet> {
     final isEs = widget.isEs;
     final visiblePresets = workoutPresetsForCategory(_selectedCategory);
 
-    return SafeArea(
-      top: false,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final height = constraints.hasBoundedHeight
-              ? constraints.maxHeight
-              : MediaQuery.sizeOf(context).height;
+    return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final height = constraints.hasBoundedHeight
+                ? constraints.maxHeight
+                : MediaQuery.sizeOf(context).height;
 
-          return SizedBox(
-            height: height,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const _SheetHandle(),
-                _WorkoutSheetHeader(
-                  isEs: isEs,
-                  onClose: () => Navigator.of(context).pop(),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 2, 18, 0),
-                  child: _DailyMissionPresetCard(
-                    preset: widget.dailyMission,
+            return SizedBox(
+              height: height,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _WorkoutSheetHeader(
                     isEs: isEs,
-                    onApply: () =>
-                        _selectPreset(widget.dailyMission, startNow: false),
-                    onStart: () =>
-                        _selectPreset(widget.dailyMission, startNow: true),
-                    onShare: () => unawaited(_sharePreset(widget.dailyMission)),
+                    onClose: () => Navigator.of(context).pop(),
                   ),
-                ),
-                const SizedBox(height: 14),
-                _SectionHeader(
-                  title: isEs ? 'Favoritos' : 'Featured',
-                ),
-                const SizedBox(height: 6),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cardWidth =
-                        (constraints.maxWidth * 0.51).clamp(198.0, 232.0);
-                    final cardHeight = (cardWidth * 0.63).clamp(136.0, 150.0);
-
-                    return SizedBox(
-                      height: cardHeight.toDouble(),
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        scrollDirection: Axis.horizontal,
-                        itemBuilder: (context, index) {
-                          final preset = featuredWorkoutPresets[index];
-                          return _FeaturedPresetCard(
-                            width: cardWidth.toDouble(),
-                            preset: preset,
-                            isEs: isEs,
-                            onTap: () => _selectPreset(preset, startNow: false),
-                            onStart: () =>
-                                _selectPreset(preset, startNow: true),
-                          );
-                        },
-                        separatorBuilder: (_, __) => const SizedBox(width: 10),
-                        itemCount: featuredWorkoutPresets.length,
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 12),
-                _SectionHeader(
-                  title: isEs ? 'Explorar' : 'Browse',
-                  subtitle: isEs
-                      ? '${visiblePresets.length} workouts'
-                      : '${visiblePresets.length} workouts',
-                ),
-                const SizedBox(height: 8),
-                _CategorySelector(
-                  isEs: isEs,
-                  selected: _selectedCategory,
-                  onSelected: (category) {
-                    setState(() => _selectedCategory = category);
-                  },
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 22),
-                    itemBuilder: (context, index) {
-                      final preset = visiblePresets[index];
-                      return _WorkoutPresetCard(
-                        preset: preset,
-                        isEs: isEs,
-                        onApply: () => _selectPreset(preset, startNow: false),
-                        onStart: () => _selectPreset(preset, startNow: true),
-                        onShare: () => unawaited(_sharePreset(preset)),
-                      );
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 2, 18, 0),
+                    child: _DailyMissionPresetCard(
+                      preset: widget.dailyMission,
+                      isEs: isEs,
+                      onApply: () =>
+                          _selectPreset(widget.dailyMission, startNow: false),
+                      onStart: () =>
+                          _selectPreset(widget.dailyMission, startNow: true),
+                      onShare: () =>
+                          unawaited(_sharePreset(widget.dailyMission)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _SectionHeader(
+                    title: isEs
+                        ? 'Explorar workouts'
+                        : context.tr("Browse workouts"),
+                    subtitle: '${visiblePresets.length}',
+                  ),
+                  const SizedBox(height: 8),
+                  _CategorySelector(
+                    isEs: isEs,
+                    selected: _selectedCategory,
+                    onSelected: (category) {
+                      setState(() => _selectedCategory = category);
                     },
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemCount: visiblePresets.length,
                   ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-String _presetSummary(WorkoutPreset preset, {required bool isEs}) {
-  final calls = isEs ? 'cmd' : 'calls';
-  return '${preset.durationLabel(isEs: isEs)} / D ${preset.difficultyLabel(isEs: isEs)} / ${preset.calloutIds.length} $calls';
-}
-
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 46,
-        height: 5,
-        margin: const EdgeInsets.only(top: 9, bottom: 8),
-        decoration: BoxDecoration(
-          color:
-              Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.18),
-          borderRadius: BorderRadius.circular(8),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: ListView.separated(
+                      key: const Key('workout-browse-list'),
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 22),
+                      itemBuilder: (context, index) {
+                        final preset = visiblePresets[index];
+                        return _WorkoutPresetCard(
+                          preset: preset,
+                          isEs: isEs,
+                          onApply: () => _selectPreset(preset, startNow: false),
+                          onStart: () => _selectPreset(preset, startNow: true),
+                          onShare: () => unawaited(_sharePreset(preset)),
+                        );
+                      },
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemCount: visiblePresets.length,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
   }
+}
+
+String _presetSummary(BuildContext context, WorkoutPreset preset,
+    {required bool isEs}) {
+  final calls = isEs ? 'cmd' : context.tr("calls");
+  return '${preset.durationLabel(languageCode: AppLanguageScope.languageOf(context), isEs: isEs)} / D ${preset.difficultyLabel(isEs: isEs)} / ${preset.calloutIds.length} $calls';
 }
 
 class _WorkoutSheetHeader extends StatelessWidget {
@@ -196,12 +151,12 @@ class _WorkoutSheetHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 0, 10, 2),
+      padding: const EdgeInsets.fromLTRB(18, 8, 10, 8),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              isEs ? 'Workouts' : 'Workouts',
+              isEs ? context.tr("Workouts") : context.tr("Workouts"),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -210,9 +165,13 @@ class _WorkoutSheetHeader extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: isEs ? 'Cerrar' : 'Close',
+            tooltip: isEs ? 'Cerrar' : context.tr("Close"),
             onPressed: onClose,
-            icon: const Icon(Icons.close),
+            style: IconButton.styleFrom(
+              backgroundColor:
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
+            ),
+            icon: const Icon(Icons.close_rounded),
           ),
         ],
       ),
@@ -312,7 +271,7 @@ class _DailyMissionPresetCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isEs ? 'Mision de hoy' : "Today's mission",
+                      isEs ? 'Mision de hoy' : context.tr("Today's mission"),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -323,7 +282,9 @@ class _DailyMissionPresetCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      preset.title(isEs: isEs),
+                      preset.title(
+                          languageCode: AppLanguageScope.languageOf(context),
+                          isEs: isEs),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -333,7 +294,7 @@ class _DailyMissionPresetCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      _presetSummary(preset, isEs: isEs),
+                      _presetSummary(context, preset, isEs: isEs),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -346,7 +307,8 @@ class _DailyMissionPresetCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: isEs ? 'Compartir workout' : 'Share workout',
+                tooltip:
+                    isEs ? 'Compartir workout' : context.tr("Share workout"),
                 onPressed: onShare,
                 icon: const Icon(Icons.ios_share, size: 18),
                 color: AppBrandColors.gold,
@@ -355,7 +317,8 @@ class _DailyMissionPresetCard extends StatelessWidget {
           ),
           const SizedBox(height: 7),
           Text(
-            preset.purpose(isEs: isEs),
+            preset.purpose(
+                languageCode: AppLanguageScope.languageOf(context), isEs: isEs),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -372,7 +335,7 @@ class _DailyMissionPresetCard extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: onStart,
                   icon: const Icon(Icons.play_arrow),
-                  label: Text(isEs ? 'Iniciar' : 'Start'),
+                  label: Text(isEs ? 'Iniciar' : context.tr("Start")),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(38),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -385,7 +348,7 @@ class _DailyMissionPresetCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: onApply,
                   icon: const Icon(Icons.tune),
-                  label: Text(isEs ? 'Usar' : 'Use'),
+                  label: Text(isEs ? 'Usar' : context.tr("Use")),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(38),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -397,111 +360,6 @@ class _DailyMissionPresetCard extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FeaturedPresetCard extends StatelessWidget {
-  final double width;
-  final WorkoutPreset preset;
-  final bool isEs;
-  final VoidCallback onTap;
-  final VoidCallback onStart;
-
-  const _FeaturedPresetCard({
-    required this.width,
-    required this.preset,
-    required this.isEs,
-    required this.onTap,
-    required this.onStart,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scale = (width / 210).clamp(0.9, 1.08).toDouble();
-    final playSize = (30 * scale).clamp(28.0, 32.0).toDouble();
-    final padding = (12 * scale).clamp(10.0, 13.0).toDouble();
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        width: width,
-        padding: EdgeInsets.all(padding),
-        decoration: BoxDecoration(
-          color: AppBrandColors.redDark,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppBrandColors.red.withValues(alpha: 0.45)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        preset.title(isEs: isEs),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppBrandColors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15 * scale,
-                          height: 1.05,
-                        ),
-                      ),
-                      SizedBox(height: 3 * scale),
-                      Text(
-                        preset.purpose(isEs: isEs),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppBrandColors.white.withValues(alpha: 0.72),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12 * scale,
-                          height: 1.15,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(width: 8 * scale),
-                IconButton.filled(
-                  constraints: BoxConstraints.tightFor(
-                    width: playSize,
-                    height: playSize,
-                  ),
-                  padding: EdgeInsets.zero,
-                  onPressed: onStart,
-                  icon: Icon(Icons.play_arrow, size: 18 * scale),
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppBrandColors.gold,
-                    foregroundColor: AppBrandColors.black,
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                _presetSummary(preset, isEs: isEs),
-                maxLines: 1,
-                style: TextStyle(
-                  color: AppBrandColors.white.withValues(alpha: 0.82),
-                  fontSize: 12 * scale,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -554,7 +412,10 @@ class _CategorySelector extends StatelessWidget {
                       DropdownMenuItem(
                         value: category,
                         child: Text(
-                          category.label(isEs: isEs),
+                          category.label(
+                              languageCode:
+                                  AppLanguageScope.languageOf(context),
+                              isEs: isEs),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -633,7 +494,9 @@ class _WorkoutPresetCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      preset.title(isEs: isEs),
+                      preset.title(
+                          languageCode: AppLanguageScope.languageOf(context),
+                          isEs: isEs),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -642,7 +505,9 @@ class _WorkoutPresetCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      preset.purpose(isEs: isEs),
+                      preset.purpose(
+                          languageCode: AppLanguageScope.languageOf(context),
+                          isEs: isEs),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -653,7 +518,7 @@ class _WorkoutPresetCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      _presetSummary(preset, isEs: isEs),
+                      _presetSummary(context, preset, isEs: isEs),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -667,14 +532,15 @@ class _WorkoutPresetCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               IconButton(
-                tooltip: isEs ? 'Compartir workout' : 'Share workout',
+                tooltip:
+                    isEs ? 'Compartir workout' : context.tr("Share workout"),
                 visualDensity: VisualDensity.compact,
                 onPressed: onShare,
                 icon: const Icon(Icons.ios_share),
                 color: AppBrandColors.blue,
               ),
               IconButton.filled(
-                tooltip: isEs ? 'Iniciar' : 'Start',
+                tooltip: isEs ? 'Iniciar' : context.tr("Start"),
                 constraints:
                     const BoxConstraints.tightFor(width: 40, height: 40),
                 padding: EdgeInsets.zero,

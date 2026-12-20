@@ -37,6 +37,20 @@ final currentTeamProvider = StreamProvider<Team?>((ref) {
   return ref.watch(teamRepositoryProvider).watchTeam(membership.teamId);
 });
 
+final currentTeamPhotoUrlProvider = FutureProvider<String?>((ref) async {
+  final team = ref.watch(currentTeamProvider).asData?.value;
+  final photoPath = team?.photoPath.trim() ?? '';
+  if (photoPath.isEmpty) return null;
+  return ref.watch(teamRepositoryProvider).photoUrl(photoPath);
+});
+
+final currentTeamPhotoBytesProvider = FutureProvider<Uint8List?>((ref) async {
+  final team = ref.watch(currentTeamProvider).asData?.value;
+  final photoPath = team?.photoPath.trim() ?? '';
+  if (photoPath.isEmpty) return null;
+  return ref.watch(teamRepositoryProvider).photoBytes(photoPath);
+});
+
 final teamMemberIdsProvider = StreamProvider<List<String>>((ref) {
   final membership = ref.watch(teamMembershipProvider).asData?.value;
   if (membership == null) return Stream.value(const []);
@@ -71,6 +85,22 @@ final sentWorkoutSharesProvider = StreamProvider<List<WorkoutShare>>((ref) {
   final identity = ref.watch(accountIdentityProvider).asData?.value;
   if (identity == null) return Stream.value(const []);
   return ref.watch(socialRepositoryProvider).watchSentShares();
+});
+
+final socialActivityProfilesProvider =
+    FutureProvider<Map<String, SocialUserProfile>>((ref) async {
+  final identity = ref.watch(accountIdentityProvider).asData?.value;
+  if (identity == null) return const {};
+  final received = ref.watch(workoutInboxProvider).asData?.value ?? const [];
+  final sent = ref.watch(sentWorkoutSharesProvider).asData?.value ?? const [];
+  final userIds = <String>{
+    for (final share in received) share.senderUid,
+    for (final share in sent) share.recipientUid,
+  }..removeWhere((uid) => uid.isEmpty || uid == identity.uid);
+  if (userIds.isEmpty) return const {};
+  final profiles =
+      await ref.watch(socialRepositoryProvider).loadProfiles(userIds);
+  return {for (final profile in profiles) profile.uid: profile};
 });
 
 final sentWorkoutSharesForSourceProvider = StreamProvider.autoDispose

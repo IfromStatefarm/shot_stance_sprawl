@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/app_text.dart';
 import '../../providers.dart';
 
 class SettingsLanguageSelector extends ConsumerWidget {
@@ -13,6 +14,9 @@ class SettingsLanguageSelector extends ConsumerWidget {
     final currentLanguage = ref.watch(languageProvider);
     final isEs = currentLanguage == 'es';
     final availablePacks = ref.watch(voicePacksProvider).valueOrNull;
+    final hasMatchingAudio =
+        availablePacks?.any((pack) => pack.languageCode == currentLanguage) ??
+            false;
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -20,10 +24,14 @@ class SettingsLanguageSelector extends ConsumerWidget {
         key: ValueKey('app-language-$currentLanguage'),
         initialValue: currentLanguage,
         decoration: InputDecoration(
-          labelText: isEs ? 'Idioma de la aplicación' : 'App language',
-          helperText: isEs
-              ? 'Cambia el texto y el audio de entrenamiento'
-              : 'Changes interface text and training audio',
+          labelText:
+              isEs ? 'Idioma de la aplicación' : context.tr("App language"),
+          helperText: currentLanguage == 'ru' && !hasMatchingAudio
+              ? context
+                  .tr('Russian text; the selected coach audio stays in use')
+              : isEs
+                  ? 'Cambia el texto y el audio de entrenamiento'
+                  : context.tr("Changes interface text and training audio"),
           prefixIcon: const Icon(Icons.language),
           border: const OutlineInputBorder(),
         ),
@@ -37,9 +45,7 @@ class SettingsLanguageSelector extends ConsumerWidget {
         onChanged: (languageCode) async {
           if (languageCode == null || languageCode == currentLanguage) return;
 
-          await ref
-              .read(languageProvider.notifier)
-              .setLanguage(languageCode);
+          await ref.read(languageProvider.notifier).setLanguage(languageCode);
 
           final matchingPacks = availablePacks
                   ?.where((pack) => pack.languageCode == languageCode)
@@ -76,10 +82,10 @@ class SettingsVoicePackSelector extends ConsumerWidget {
         leading: const Icon(Icons.error_outline),
         title: Text(isEs
             ? 'Paquetes de voz no disponibles'
-            : 'Voice packs unavailable'),
+            : context.tr("Voice packs unavailable")),
         subtitle: Text('$error'),
         trailing: IconButton(
-          tooltip: isEs ? 'Reintentar' : 'Retry',
+          tooltip: isEs ? 'Reintentar' : context.tr("Retry"),
           onPressed: () => ref.invalidate(voicePacksProvider),
           icon: const Icon(Icons.refresh),
         ),
@@ -88,7 +94,9 @@ class SettingsVoicePackSelector extends ConsumerWidget {
         if (availablePacks.isEmpty) {
           return ListTile(
             leading: const Icon(Icons.record_voice_over_outlined),
-            title: Text(isEs ? 'Sin paquetes de voz' : 'No voice packs found'),
+            title: Text(isEs
+                ? 'Sin paquetes de voz'
+                : context.tr("No voice packs found")),
           );
         }
 
@@ -128,7 +136,8 @@ class SettingsVoicePackSelector extends ConsumerWidget {
                 key: ValueKey('voice-pack-${selectedForLanguage.id}'),
                 initialValue: selectedForLanguage.id,
                 decoration: InputDecoration(
-                  labelText: isEs ? 'Voz del entrenador' : 'Coach voice',
+                  labelText:
+                      isEs ? 'Voz del entrenador' : context.tr("Coach voice"),
                   prefixIcon: const Icon(Icons.record_voice_over),
                   border: const OutlineInputBorder(),
                 ),
@@ -157,7 +166,8 @@ class SettingsVoicePackSelector extends ConsumerWidget {
                   child: Text(
                     isEs
                         ? 'Tus grabaciones personalizadas reemplazan la voz seleccionada.'
-                        : 'Your custom recordings override the selected voice.',
+                        : context.tr(
+                            "Your custom recordings override the selected voice."),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),

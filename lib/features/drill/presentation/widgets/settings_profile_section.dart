@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../l10n/app_text.dart';
 import '../../../../app_theme.dart';
 import '../../providers.dart';
+import '../../../social/presentation/team_avatar.dart';
 import '../../../social/social_providers.dart';
 import '../../../social/team_sheet.dart';
 
@@ -43,7 +45,9 @@ class SettingsProfileHeader extends ConsumerWidget {
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(
-              ref.read(languageProvider) == 'es' ? 'Cancelar' : 'Cancel',
+              ref.read(languageProvider) == 'es'
+                  ? 'Cancelar'
+                  : context.tr("Cancel"),
             ),
           ),
           FilledButton(
@@ -51,8 +55,9 @@ class SettingsProfileHeader extends ConsumerWidget {
               onSave(controller.text);
               Navigator.pop(ctx);
             },
-            child:
-                Text(ref.read(languageProvider) == 'es' ? 'Guardar' : 'Save'),
+            child: Text(ref.read(languageProvider) == 'es'
+                ? 'Guardar'
+                : context.tr("Save")),
           ),
         ],
       ),
@@ -106,12 +111,12 @@ class SettingsProfileHeader extends ConsumerWidget {
           const SizedBox(height: 16),
           _ProfileSetupTile(
             icon: Icons.monitor_weight_outlined,
-            label: isEs ? 'Peso' : 'Weight',
+            label: isEs ? 'Peso' : context.tr("Weight"),
             value: '${user.weightLbs.toStringAsFixed(0)} lb',
             onTap: () => _editField(
               context,
               ref,
-              isEs ? 'Peso' : 'Weight',
+              isEs ? 'Peso' : context.tr("Weight"),
               user.weightLbs.toStringAsFixed(0),
               (val) {
                 final d = double.tryParse(val);
@@ -125,8 +130,15 @@ class SettingsProfileHeader extends ConsumerWidget {
           const SizedBox(height: 8),
           _ProfileSetupTile(
             icon: Icons.groups_outlined,
-            label: isEs ? 'Mi equipo' : 'My Team',
-            value: team?.name ?? (isEs ? 'Crear o unirme' : 'Create or join'),
+            leading: TeamAvatar(
+              radius: 20,
+              semanticLabel: isEs
+                  ? 'Foto del equipo seleccionado'
+                  : context.tr("Selected team photo"),
+            ),
+            label: isEs ? 'Mi equipo' : context.tr("My Team"),
+            value: team?.name ??
+                (isEs ? 'Crear o unirme' : context.tr("Create or join")),
             onTap: () => showTeamSheet(context, ref),
           ),
         ],
@@ -137,12 +149,14 @@ class SettingsProfileHeader extends ConsumerWidget {
 
 class _ProfileSetupTile extends StatelessWidget {
   final IconData icon;
+  final Widget? leading;
   final String label;
   final String value;
   final VoidCallback onTap;
 
   const _ProfileSetupTile({
     required this.icon,
+    this.leading,
     required this.label,
     required this.value,
     required this.onTap,
@@ -156,7 +170,7 @@ class _ProfileSetupTile extends StatelessWidget {
       color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
       borderRadius: BorderRadius.circular(8),
       child: ListTile(
-        leading: Icon(icon, color: AppBrandColors.red),
+        leading: leading ?? Icon(icon, color: AppBrandColors.red),
         title: Text(label),
         subtitle: Text(value),
         trailing: const Icon(Icons.edit_outlined),

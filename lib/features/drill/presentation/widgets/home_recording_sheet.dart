@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/app_text.dart';
 import '../../../../app_theme.dart';
 import '../../providers.dart';
 import '../../services/shared_audio_recording_service.dart';
@@ -112,10 +113,10 @@ class _HomeRecordingSheetContentState
           const SizedBox(height: 24),
           Text(
             isRecording
-                ? (lang == 'es' ? 'Grabando...' : 'Recording...')
+                ? (lang == 'es' ? 'Grabando...' : context.tr("Recording..."))
                 : (lang == 'es'
                     ? 'Voz: ${widget.calloutName}'
-                    : 'Voice: ${widget.calloutName}'),
+                    : context.tr("Voice: {0}", args: [widget.calloutName])),
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 32),
@@ -138,7 +139,7 @@ class _HomeRecordingSheetContentState
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(isRecording ? 'STOP' : 'REC'),
+                  Text(isRecording ? context.tr("STOP") : context.tr("REC")),
                 ],
               ),
               if (activePath != null && !isRecording)
@@ -157,7 +158,7 @@ class _HomeRecordingSheetContentState
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text('PLAY'),
+                    Text(context.tr("PLAY")),
                   ],
                 ),
               if (resettablePath != null &&
@@ -178,7 +179,7 @@ class _HomeRecordingSheetContentState
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(lang == 'es' ? 'BORRAR' : 'DELETE'),
+                    Text(lang == 'es' ? 'BORRAR' : context.tr("DELETE")),
                   ],
                 ),
             ],
@@ -186,7 +187,7 @@ class _HomeRecordingSheetContentState
           const SizedBox(height: 32),
           FilledButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(lang == 'es' ? 'Listo' : 'Done'),
+            child: Text(lang == 'es' ? 'Listo' : context.tr("Done")),
           ),
         ],
       ),

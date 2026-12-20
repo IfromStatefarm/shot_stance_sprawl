@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_text.dart';
 import '../../app_theme.dart';
 import '../social/team_sheet.dart';
+import '../social/presentation/team_avatar.dart';
 import '../compliance/compliance.dart';
 import 'account_controller.dart';
 import 'account_models.dart';
@@ -22,11 +24,14 @@ class AccountSettingsCard extends ConsumerWidget {
       return ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         leading: const Icon(Icons.lock_outline),
-        title: Text(isEs ? 'Modo de entrenamiento local' : 'Local training mode'),
+        title: Text(isEs
+            ? 'Modo de entrenamiento local'
+            : context.tr("Local training mode")),
         subtitle: Text(
           isEs
               ? 'Las cuentas, equipos y funciones conectadas requieren 13 anos o mas.'
-              : 'Accounts, teams, and connected features require age 13 or older.',
+              : context.tr(
+                  "Accounts, teams, and connected features require age 13 or older."),
         ),
       );
     }
@@ -38,15 +43,15 @@ class AccountSettingsCard extends ConsumerWidget {
       return ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         leading: const Icon(Icons.cloud_off_outlined),
-        title: Text(isEs ? 'Modo local' : 'Local mode'),
+        title: Text(isEs ? 'Modo local' : context.tr("Local mode")),
         subtitle: Text(
           isEs
               ? 'Los workouts funcionan; las funciones sociales necesitan Firebase.'
-              : 'Workouts still work; team features need Firebase.',
+              : context.tr("Workouts still work; team features need Firebase."),
         ),
         trailing: TextButton(
           onPressed: () => unawaited(_retryFirebase(context, ref)),
-          child: Text(isEs ? 'Reintentar' : 'Retry'),
+          child: Text(isEs ? 'Reintentar' : context.tr("Retry")),
         ),
         onTap: () => _openAccount(context),
       );
@@ -62,19 +67,20 @@ class AccountSettingsCard extends ConsumerWidget {
       ),
       title: Text(
         account == null
-            ? (isEs ? 'Conectar una cuenta' : 'Connect an account')
+            ? (isEs ? 'Conectar una cuenta' : context.tr("Connect an account"))
             : (account.displayName?.isNotEmpty == true
                 ? account.displayName!
-                : account.email ?? (isEs ? 'Tu cuenta' : 'Your account')),
+                : account.email ??
+                    (isEs ? 'Tu cuenta' : context.tr("Your account"))),
       ),
       subtitle: Text(
         account == null
             ? (isEs
                 ? 'Necesario solo para equipos y workouts compartidos'
-                : 'Required only for teams and shared workouts')
+                : context.tr("Required only for teams and shared workouts"))
             : (isEs
                 ? 'Administra usuario, invitaciones y privacidad'
-                : 'Manage your account and team'),
+                : context.tr("Manage your account and team")),
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => _openAccount(context),
@@ -95,10 +101,11 @@ class AccountSettingsCard extends ConsumerWidget {
       SnackBar(
         content: Text(
           available
-              ? (isEs ? 'Firebase conectado' : 'Firebase connected')
+              ? (isEs ? 'Firebase conectado' : context.tr("Firebase connected"))
               : (isEs
                   ? 'Firebase sigue sin conexión. Los workouts locales funcionan.'
-                  : 'Firebase is still offline. Local workouts still work.'),
+                  : context.tr(
+                      "Firebase is still offline. Local workouts still work.")),
         ),
       ),
     );
@@ -117,7 +124,7 @@ class AccountScreen extends ConsumerWidget {
       if (next.message == null || next.message == previous?.message) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(next.message!)));
+        ..showSnackBar(SnackBar(content: Text(context.tr(next.message!))));
     });
     ref.listen<AsyncValue<AccountIdentity?>>(accountIdentityProvider,
         (previous, next) {
@@ -130,19 +137,20 @@ class AccountScreen extends ConsumerWidget {
     final action = ref.watch(accountControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Snap & Go account')),
+      appBar: AppBar(title: Text(context.tr("Snap & Go account"))),
       body: SafeArea(
         child: ageEligibility.loaded && !ageEligibility.allowsConnectedFeatures
             ? const ConnectedFeaturesRestrictedView()
             : !available
-            ? _FirebaseUnavailableView(busy: action.busy)
-            : identity.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, _) => _AccountErrorView(error: error),
-                data: (account) => account == null
-                    ? _SignedOutView(busy: action.busy)
-                    : _SignedInView(account: account, action: action),
-              ),
+                ? _FirebaseUnavailableView(busy: action.busy)
+                : identity.when(
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (error, _) => _AccountErrorView(error: error),
+                    data: (account) => account == null
+                        ? _SignedOutView(busy: action.busy)
+                        : _SignedInView(account: account, action: action),
+                  ),
       ),
     );
   }
@@ -161,14 +169,14 @@ class _FirebaseUnavailableView extends ConsumerWidget {
         const Icon(Icons.cloud_off_outlined, size: 56),
         const SizedBox(height: 16),
         Text(
-          'You are in local mode',
+          context.tr("You are in local mode"),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Your workouts and on-device progress remain available. Sign-in and '
-          'social tools return when Firebase is configured or reconnects.',
+        Text(
+          context.tr(
+              "Your workouts and on-device progress remain available. Sign-in and social tools return when Firebase is configured or reconnects."),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
@@ -179,7 +187,7 @@ class _FirebaseUnavailableView extends ConsumerWidget {
                     ref.read(firebaseAvailabilityProvider.notifier).retry(),
                   ),
           icon: const Icon(Icons.refresh),
-          label: const Text('Retry Firebase'),
+          label: Text(context.tr("Retry Firebase")),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
@@ -191,7 +199,7 @@ class _FirebaseUnavailableView extends ConsumerWidget {
                         .shareDataExport(),
                   ),
           icon: const Icon(Icons.download_outlined),
-          label: const Text('Export local data'),
+          label: Text(context.tr("Export local data")),
         ),
       ],
     );
@@ -247,20 +255,20 @@ class _SignedOutViewState extends ConsumerState<_SignedOutView> {
       padding: const EdgeInsets.all(24),
       children: [
         Text(
-          'Connect your account',
+          context.tr("Connect your account"),
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 8),
-        const Text(
-          'An account is only required for teams, shared workouts, and social '
-          'streaks. You can always train and keep progress on this device.',
+        Text(
+          context.tr(
+              "An account is only required for teams, shared workouts, and social streaks. You can always train and keep progress on this device."),
         ),
         const SizedBox(height: 24),
         FilledButton.icon(
           onPressed:
               widget.busy ? null : () => _ignore(controller.signInWithGoogle()),
           icon: const Icon(Icons.g_mobiledata, size: 30),
-          label: const Text('Continue with Google'),
+          label: Text(context.tr("Continue with Google")),
         ),
         if (showApple) ...[
           const SizedBox(height: 10),
@@ -269,19 +277,19 @@ class _SignedOutViewState extends ConsumerState<_SignedOutView> {
                 ? null
                 : () => _ignore(controller.signInWithApple()),
             icon: const Icon(Icons.apple),
-            label: const Text('Continue with Apple'),
+            label: Text(context.tr("Continue with Apple")),
           ),
         ],
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 20),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20),
           child: Row(
             children: [
-              Expanded(child: Divider()),
+              const Expanded(child: Divider()),
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Text('OR USE EMAIL'),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(context.tr("OR USE EMAIL")),
               ),
-              Expanded(child: Divider()),
+              const Expanded(child: Divider()),
             ],
           ),
         ),
@@ -295,13 +303,13 @@ class _SignedOutViewState extends ConsumerState<_SignedOutView> {
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  prefixIcon: Icon(Icons.email_outlined),
+                decoration: InputDecoration(
+                  labelText: context.tr("Email"),
+                  prefixIcon: const Icon(Icons.email_outlined),
                 ),
                 validator: (value) => value?.contains('@') == true
                     ? null
-                    : 'Enter a valid email.',
+                    : context.tr('Enter a valid email.'),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -309,20 +317,22 @@ class _SignedOutViewState extends ConsumerState<_SignedOutView> {
                 enabled: !widget.busy,
                 obscureText: true,
                 autofillHints: const [AutofillHints.password],
-                decoration: const InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: Icon(Icons.lock_outline),
+                decoration: InputDecoration(
+                  labelText: context.tr("Password"),
+                  prefixIcon: const Icon(Icons.lock_outline),
                 ),
                 validator: (value) => (value?.length ?? 0) >= 6
                     ? null
-                    : 'Use at least 6 characters.',
+                    : context.tr('Use at least 6 characters.'),
               ),
               const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
                   onPressed: widget.busy ? null : _submitEmail,
-                  child: Text(_createAccount ? 'Create account' : 'Sign in'),
+                  child: Text(_createAccount
+                      ? context.tr("Create account")
+                      : context.tr("Sign in")),
                 ),
               ),
               TextButton(
@@ -331,8 +341,8 @@ class _SignedOutViewState extends ConsumerState<_SignedOutView> {
                     : () => setState(() => _createAccount = !_createAccount),
                 child: Text(
                   _createAccount
-                      ? 'I already have an account'
-                      : 'Create an account with email',
+                      ? context.tr("I already have an account")
+                      : context.tr("Create an account with email"),
                 ),
               ),
               if (!_createAccount)
@@ -342,7 +352,7 @@ class _SignedOutViewState extends ConsumerState<_SignedOutView> {
                       : () => _ignore(
                             controller.sendPasswordResetEmail(_email.text),
                           ),
-                  child: const Text('Forgot password?'),
+                  child: Text(context.tr("Forgot password?")),
                 ),
             ],
           ),
@@ -352,7 +362,7 @@ class _SignedOutViewState extends ConsumerState<_SignedOutView> {
           onPressed:
               widget.busy ? null : () => Navigator.of(context).pop(false),
           icon: const Icon(Icons.fitness_center),
-          label: const Text('Keep training without an account'),
+          label: Text(context.tr("Keep training without an account")),
         ),
       ],
     );
@@ -395,33 +405,38 @@ class _SignedInViewState extends ConsumerState<_SignedInView> {
             color: Theme.of(context).colorScheme.errorContainer,
             child: ListTile(
               leading: const Icon(Icons.sync_problem_outlined),
-              title: const Text('Progress sync pending'),
-              subtitle: const Text('Your progress is safe on this device.'),
+              title: Text(context.tr("Progress sync pending")),
+              subtitle:
+                  Text(context.tr("Your progress is safe on this device.")),
               trailing: TextButton(
                 onPressed: busy
                     ? null
                     : () => _ignore(controller.retryLocalProgressSync()),
-                child: const Text('Retry'),
+                child: Text(context.tr("Retry")),
               ),
             ),
           ),
         ],
         const SizedBox(height: 20),
-        Text('TEAM', style: Theme.of(context).textTheme.labelLarge),
+        Text(context.tr("TEAM"), style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 8),
         FilledButton.tonalIcon(
           onPressed: busy ? null : () => showTeamSheet(context, ref),
-          icon: const Icon(Icons.groups_outlined),
-          label: const Text('Create, join, or manage my team'),
+          icon: TeamAvatar(
+            radius: 14,
+            semanticLabel: context.tr("Selected team photo"),
+          ),
+          label: Text(context.tr("Create, join, or manage my team")),
         ),
         const SizedBox(height: 24),
-        Text('YOUR DATA', style: Theme.of(context).textTheme.labelLarge),
+        Text(context.tr("YOUR DATA"),
+            style: Theme.of(context).textTheme.labelLarge),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.download_outlined),
-          title: const Text('Export my data'),
-          subtitle: const Text(
-              'Creates a readable JSON copy of local and account data.'),
+          title: Text(context.tr("Export my data")),
+          subtitle: Text(context
+              .tr("Creates a readable JSON copy of local and account data.")),
           trailing: const Icon(Icons.ios_share),
           onTap: busy
               ? null
@@ -432,21 +447,22 @@ class _SignedInViewState extends ConsumerState<_SignedInView> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.logout),
-          title: const Text('Sign out'),
-          subtitle:
-              const Text('Local workouts and progress stay on this device.'),
+          title: Text(context.tr("Sign out")),
+          subtitle: Text(
+              context.tr("Local workouts and progress stay on this device.")),
           onTap: busy ? null : () => _ignore(controller.signOut()),
         ),
         const Divider(height: 32),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.delete_forever, color: AppBrandColors.red),
-          title: const Text(
-            'Delete account',
-            style: TextStyle(color: AppBrandColors.red),
+          title: Text(
+            context.tr("Delete account"),
+            style: const TextStyle(color: AppBrandColors.red),
           ),
-          subtitle: const Text(
-            'Deletes cloud account data. Local workouts remain unless you delete them separately.',
+          subtitle: Text(
+            context.tr(
+                "Deletes cloud account data. Local workouts remain unless you delete them separately."),
           ),
           onTap:
               busy ? null : () => _confirmAccountDeletion(context, controller),
@@ -463,27 +479,27 @@ class _SignedInViewState extends ConsumerState<_SignedInView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete cloud account?'),
+        title: Text(context.tr("Delete cloud account?")),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'This permanently removes your account and team membership. '
-              'If you created a team, it will be deleted. Type DELETE to confirm.',
+            Text(
+              context.tr(
+                  "This permanently removes your account and team membership. If you created a team, it will be deleted. Type DELETE to confirm."),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: confirmation,
               autocorrect: false,
-              decoration: const InputDecoration(labelText: 'DELETE'),
+              decoration: InputDecoration(labelText: context.tr("DELETE")),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(context.tr("Cancel")),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppBrandColors.red),
@@ -491,7 +507,7 @@ class _SignedInViewState extends ConsumerState<_SignedInView> {
               dialogContext,
               confirmation.text.trim() == 'DELETE',
             ),
-            child: const Text('Delete account'),
+            child: Text(context.tr("Delete account")),
           ),
         ],
       ),
@@ -525,11 +541,11 @@ class _AccountHeader extends StatelessWidget {
               Text(
                 account.displayName?.isNotEmpty == true
                     ? account.displayName!
-                    : 'Connected account',
+                    : context.tr("Connected account"),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               if (account.email != null) Text(account.email!),
-              const Text('Local training remains available offline.'),
+              Text(context.tr("Local training remains available offline.")),
             ],
           ),
         ),

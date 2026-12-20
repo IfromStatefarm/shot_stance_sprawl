@@ -57,7 +57,7 @@ void main() {
       final uri = AccountInviteLinks.webLink('snap_go_24');
       expect(
         uri.toString(),
-        'https://keepkidswrestling.com/Snap-and-go/invite?username=snap_go_24',
+        'https://keepkidswrestling.com/snap-and-go/invite?username=snap_go_24',
       );
       expect(AccountInviteLinks.usernameFromUri(uri), 'snap_go_24');
     });

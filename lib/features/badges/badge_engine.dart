@@ -66,6 +66,8 @@ class BadgeEngine {
       totalWorkouts: previousStats.totalWorkouts + 1,
       totalTrainingSeconds:
           previousStats.totalTrainingSeconds + input.duration.inSeconds,
+      totalCaloriesBurned: previousStats.totalCaloriesBurned +
+          math.max(0, input.estimatedCaloriesBurned),
       currentStreak: _currentStreak(workoutsByDate, input.completedAt),
       overtimeWorkoutCount: previousStats.overtimeWorkoutCount +
           (input.isOvertimeWorkout ? 1 : 0),
@@ -274,6 +276,8 @@ class BadgeEngine {
         return stats.totalWorkouts;
       case 'training.minutes':
         return stats.totalTrainingSeconds ~/ 60;
+      case 'calories.total':
+        return stats.totalCaloriesBurned;
       case 'difficulty.8.count':
         return stats.highDifficultyWorkoutCount;
       case 'overtime.workouts':

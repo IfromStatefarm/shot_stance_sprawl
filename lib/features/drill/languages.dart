@@ -9,11 +9,12 @@ class AppLanguage {
 }
 
 /// Languages supported by the interface. Voice packs use the same language
-/// codes, so adding another language here and a matching voice-pack manifest
-/// automatically adds it to the unified language workflow.
+/// codes. Interface languages may be available before a matching voice pack;
+/// in that case the selected training audio remains in use.
 const supportedAppLanguages = <AppLanguage>[
   AppLanguage(code: 'en', name: 'English'),
   AppLanguage(code: 'es', name: 'Español'),
+  AppLanguage(code: 'ru', name: 'Русский'),
 ];
 
 bool isSupportedAppLanguage(String code) =>

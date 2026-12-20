@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'l10n/app_text.dart';
 import 'app_theme.dart';
 import 'core/local_file_storage.dart';
 import 'features/account/account.dart';
@@ -39,16 +40,18 @@ class SettingsScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isEs ? 'Borrar datos locales' : 'Delete local data'),
+        title: Text(
+            isEs ? 'Borrar datos locales' : context.tr("Delete local data")),
         content: Text(
           isEs
               ? 'Esto borra perfil, progreso, grabaciones, comandos y ajustes guardados en este dispositivo. Se conserva el rango de edad requerido para seguridad.'
-              : 'This removes the profile, progress, review videos, callouts, and saved settings on this device. The required age-range safety choice is retained.',
+              : context.tr(
+                  "This removes the profile, progress, review videos, callouts, and saved settings on this device. The required age-range safety choice is retained."),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(isEs ? 'Cancelar' : 'Cancel'),
+            child: Text(isEs ? 'Cancelar' : context.tr("Cancel")),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -56,7 +59,7 @@ class SettingsScreen extends ConsumerWidget {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(isEs ? 'Borrar' : 'Delete'),
+            child: Text(isEs ? 'Borrar' : context.tr("Delete")),
           ),
         ],
       ),
@@ -125,7 +128,7 @@ class SettingsScreen extends ConsumerWidget {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          isEs ? 'Datos locales borrados' : 'Local data deleted',
+          isEs ? 'Datos locales borrados' : context.tr("Local data deleted"),
         ),
       ),
     );
@@ -169,10 +172,10 @@ class SettingsScreen extends ConsumerWidget {
           granted
               ? (isEs
                   ? 'Recordatorios activados'
-                  : 'Workout reminders turned on')
+                  : context.tr("Workout reminders turned on"))
               : (isEs
                   ? 'Permiso de notificaciones desactivado'
-                  : 'Notification permission is off'),
+                  : context.tr("Notification permission is off")),
         ),
       ),
     );
@@ -191,17 +194,17 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEs ? 'Configuracion' : 'Setup'),
+        title: Text(isEs ? 'Configuracion' : context.tr("Setup")),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           _SettingsGroup(
-            title: isEs ? 'Perfil personal' : 'Personal setup',
+            title: isEs ? 'Perfil personal' : context.tr("Personal setup"),
             child: const SettingsProfileHeader(),
           ),
           _SettingsGroup(
-            title: isEs ? 'Temporada de lucha' : 'Wrestling season',
+            title: isEs ? 'Temporada de lucha' : context.tr("Wrestling season"),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: DropdownButtonFormField<String>(
@@ -210,10 +213,10 @@ class SettingsScreen extends ConsumerWidget {
                     ? onboarding.profile!.stateName
                     : null,
                 decoration: InputDecoration(
-                  labelText: isEs ? 'Estado' : 'State',
+                  labelText: isEs ? 'Estado' : context.tr("State"),
                   helperText: isEs
                       ? 'Usado para la cuenta regresiva de temporada'
-                      : 'Used for the season countdown',
+                      : context.tr("Used for the season countdown"),
                   border: const OutlineInputBorder(),
                 ),
                 items: [
@@ -233,15 +236,15 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           _SettingsGroup(
-            title: isEs ? 'Cuenta y equipo' : 'Account and team',
+            title: isEs ? 'Cuenta y equipo' : context.tr("Account and team"),
             child: AccountSettingsCard(isEs: isEs),
           ),
           _SettingsGroup(
-            title: isEs ? 'Idioma' : 'Language',
+            title: isEs ? 'Idioma' : context.tr("Language"),
             child: const SettingsLanguageSelector(),
           ),
           _SettingsGroup(
-            title: isEs ? 'Apariencia' : 'Look',
+            title: isEs ? 'Apariencia' : context.tr("Look"),
             child: _LookSelector(
               isEs: isEs,
               style: calloutButtonStyle,
@@ -251,17 +254,20 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           _SettingsGroup(
-            title: isEs ? 'Recordatorios' : 'Reminders',
+            title: isEs ? 'Recordatorios' : context.tr("Reminders"),
             child: SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               secondary: const Icon(Icons.notifications_active_outlined),
               title: Text(
-                isEs ? 'Recordatorios de workout' : 'Workout reminders',
+                isEs
+                    ? 'Recordatorios de workout'
+                    : context.tr("Workout reminders"),
               ),
               subtitle: Text(
                 isEs
                     ? 'Muestra el permiso de notificaciones para recordatorios'
-                    : 'Shows the notification permission popup for reminders',
+                    : context.tr(
+                        "Shows the notification permission popup for reminders"),
               ),
               value: onboarding.workoutRemindersEnabled,
               onChanged: onboarding.loaded
@@ -272,7 +278,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           _SettingsGroup(
-            title: isEs ? 'Audio' : 'Audio',
+            title: isEs ? context.tr("Audio") : context.tr("Audio"),
             child: Column(
               children: [
                 const SettingsVoicePackSelector(),
@@ -280,11 +286,12 @@ class SettingsScreen extends ConsumerWidget {
                 SwitchListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                   secondary: const Icon(Icons.record_voice_over),
-                  title: Text(isEs ? 'Ad libs' : 'Ad libs'),
+                  title: Text(
+                      isEs ? context.tr("Ad libs") : context.tr("Ad libs")),
                   subtitle: Text(
                     isEs
                         ? 'Frases extra durante comandos largos'
-                        : 'Extra cues during long callouts',
+                        : context.tr("Extra cues during long callouts"),
                   ),
                   value: config.adLibsEnabled,
                   onChanged: (enabled) {
@@ -303,7 +310,9 @@ class SettingsScreen extends ConsumerWidget {
                   tilePadding: const EdgeInsets.symmetric(horizontal: 16),
                   leading: const Icon(Icons.mic_external_on_outlined),
                   title: Text(
-                    isEs ? 'Comandos personalizados' : 'Custom callouts',
+                    isEs
+                        ? 'Comandos personalizados'
+                        : context.tr("Custom callouts"),
                   ),
                   childrenPadding: const EdgeInsets.only(bottom: 8),
                   children: [
@@ -317,7 +326,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           _SettingsGroup(
-            title: isEs ? 'Coach Mode' : 'Coach Mode',
+            title: isEs ? context.tr("Coach Mode") : context.tr("Coach Mode"),
             child: _SubscriptionStatus(
               currentLang: currentLang,
               purchaseState: proState,
@@ -325,6 +334,11 @@ class SettingsScreen extends ConsumerWidget {
               onRestoreTap: () => unawaited(
                 ref.read(proPurchaseProvider.notifier).restorePurchases(),
               ),
+              onManageTap: () => unawaited(
+                _launchURL(subscriptionManagementUrl(defaultTargetPlatform)),
+              ),
+              onPrivacyTap: () => unawaited(_launchURL(privacyPolicyUrl)),
+              onTermsTap: () => unawaited(_launchURL(termsOfUseUrl)),
               onDebugChanged: kDebugMode
                   ? (isProValue) => unawaited(
                         ref
@@ -335,16 +349,18 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           _SettingsGroup(
-            title: isEs ? 'Privacidad y datos' : 'Privacy and data',
+            title: isEs ? 'Privacidad y datos' : context.tr("Privacy and data"),
             child: Column(
               children: [
                 ListTile(
                   leading: const Icon(Icons.person_outline),
-                  title: Text(isEs ? 'Rango de edad' : 'Age range'),
+                  title: Text(isEs ? 'Rango de edad' : context.tr("Age range")),
                   subtitle: Text(
                     ageEligibility.selection == null
-                        ? (isEs ? 'No seleccionado' : 'Not selected')
-                        : ageEligibility.selection!.label,
+                        ? (isEs
+                            ? 'No seleccionado'
+                            : context.tr("Not selected"))
+                        : context.tr(ageEligibility.selection!.label),
                   ),
                 ),
                 const Divider(height: 1),
@@ -352,12 +368,15 @@ class SettingsScreen extends ConsumerWidget {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                   secondary: const Icon(Icons.videocam_outlined),
                   title: Text(
-                    isEs ? 'Guardar videos de review' : 'Save review videos',
+                    isEs
+                        ? 'Guardar videos de review'
+                        : context.tr("Save review videos"),
                   ),
                   subtitle: Text(
                     isEs
                         ? 'Controla si los drills pueden guardar grabaciones'
-                        : 'Controls whether drills can save review videos',
+                        : context.tr(
+                            "Controls whether drills can save review videos"),
                   ),
                   value: config.videoEnabled,
                   onChanged: (enabled) {
@@ -369,12 +388,13 @@ class SettingsScreen extends ConsumerWidget {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.privacy_tip_outlined),
-                  title:
-                      Text(isEs ? 'Politica de privacidad' : 'Privacy Policy'),
+                  title: Text(isEs
+                      ? 'Politica de privacidad'
+                      : context.tr("Privacy Policy")),
                   trailing: const Icon(Icons.open_in_new, size: 18),
                   onTap: () => unawaited(
                     _launchURL(
-                      'https://keepkidswrestling.com/Snap-and-go/privacy',
+                      privacyPolicyUrl,
                     ),
                   ),
                 ),
@@ -384,12 +404,14 @@ class SettingsScreen extends ConsumerWidget {
                     Icons.delete_forever_outlined,
                     color: AppBrandColors.red,
                   ),
-                  title:
-                      Text(isEs ? 'Borrar datos locales' : 'Delete local data'),
+                  title: Text(isEs
+                      ? 'Borrar datos locales'
+                      : context.tr("Delete local data")),
                   subtitle: Text(
                     isEs
                         ? 'Perfil, progreso, audios y grabaciones'
-                        : 'Profile, progress, audio, and review videos',
+                        : context
+                            .tr("Profile, progress, audio, and review videos"),
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => unawaited(
@@ -471,7 +493,7 @@ class _LookSelector extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            isEs ? 'Estilo de botones' : 'Button style',
+            isEs ? 'Estilo de botones' : context.tr("Button style"),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
@@ -480,12 +502,12 @@ class _LookSelector extends StatelessWidget {
               ButtonSegment(
                 value: CalloutButtonStyle.classic,
                 icon: const Icon(Icons.toggle_on_outlined),
-                label: Text(isEs ? 'Clasico' : 'Classic'),
+                label: Text(isEs ? 'Clasico' : context.tr("Classic")),
               ),
               ButtonSegment(
                 value: CalloutButtonStyle.modern,
                 icon: const Icon(Icons.image_outlined),
-                label: Text(isEs ? 'Moderno' : 'Modern'),
+                label: Text(isEs ? 'Moderno' : context.tr("Modern")),
               ),
             ],
             selected: {style},
@@ -502,6 +524,9 @@ class _SubscriptionStatus extends StatelessWidget {
   final ProPurchaseState purchaseState;
   final VoidCallback onBuyTap;
   final VoidCallback onRestoreTap;
+  final VoidCallback onManageTap;
+  final VoidCallback onPrivacyTap;
+  final VoidCallback onTermsTap;
   final ValueChanged<bool>? onDebugChanged;
 
   const _SubscriptionStatus({
@@ -509,6 +534,9 @@ class _SubscriptionStatus extends StatelessWidget {
     required this.purchaseState,
     required this.onBuyTap,
     required this.onRestoreTap,
+    required this.onManageTap,
+    required this.onPrivacyTap,
+    required this.onTermsTap,
     required this.onDebugChanged,
   });
 
@@ -525,21 +553,19 @@ class _SubscriptionStatus extends StatelessWidget {
             isPro ? Icons.verified_outlined : Icons.workspace_premium_outlined,
             color: isPro ? AppBrandColors.gold : AppBrandColors.red,
           ),
-          title: Text(
-            isPro
-                ? 'Snap & Go Coach Mode'
-                : (isEs ? 'Plan gratis' : 'Free plan'),
-          ),
+          title: Text(context.tr("Snap & Go Coach Mode")),
           subtitle: Text(
             isPro
-                ? (isEs ? 'Activo' : 'Active')
+                ? (isEs ? 'Activo' : context.tr("Active"))
                 : product == null
                     ? (isEs
                         ? 'Coach Mode no disponible'
-                        : 'Coach Mode unavailable')
+                        : context.tr("Coach Mode unavailable"))
                     : (isEs
-                        ? 'Videos largos, voz de coach y ad libs - ${product.price}'
-                        : 'Long videos, coach voice, and ad libs - ${product.price}'),
+                        ? 'Videos largos, voz de coach y ad libs - ${product.price} al mes'
+                        : context.tr(
+                            "Long videos, coach voice, and ad libs - {0} per month",
+                            args: [product.price])),
           ),
           trailing: isPro
               ? const Icon(Icons.check_circle, color: AppBrandColors.gold)
@@ -548,7 +574,9 @@ class _SubscriptionStatus extends StatelessWidget {
                   child: Text(
                     purchaseState.purchasePending
                         ? '...'
-                        : (isEs ? 'Coach Mode' : 'Coach Mode'),
+                        : (isEs
+                            ? context.tr("Coach Mode")
+                            : context.tr("Coach Mode")),
                   ),
                 ),
         ),
@@ -568,10 +596,59 @@ class _SubscriptionStatus extends StatelessWidget {
                   ?.copyWith(color: Theme.of(context).colorScheme.error),
             ),
           ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            isEs
+                ? 'Coach Mode es opcional y se renueva automaticamente cada mes hasta que lo canceles. Administra o cancela la suscripcion desde tu cuenta de la tienda.'
+                : context.tr(
+                    "Coach Mode is optional and renews automatically every month until canceled. Manage or cancel it through your store account."),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 4,
+            children: [
+              TextButton(
+                onPressed: onTermsTap,
+                child:
+                    Text(isEs ? 'Terminos de uso' : context.tr("Terms of Use")),
+              ),
+              TextButton(
+                onPressed: onPrivacyTap,
+                child: Text(
+                  isEs
+                      ? 'Politica de privacidad'
+                      : context.tr("Privacy Policy"),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        ListTile(
+          leading: const Icon(Icons.manage_accounts_outlined),
+          title: Text(
+            isEs
+                ? 'Administrar suscripcion'
+                : context.tr("Manage subscription"),
+          ),
+          subtitle: Text(
+            isEs
+                ? 'Cancela o cambia la renovacion en tu cuenta de la tienda'
+                : context.tr("Cancel or change renewal in your store account"),
+          ),
+          trailing: const Icon(Icons.open_in_new, size: 18),
+          onTap: onManageTap,
+        ),
         const Divider(height: 1),
         ListTile(
           leading: const Icon(Icons.restore_outlined),
-          title: Text(isEs ? 'Restaurar compras' : 'Restore purchases'),
+          title: Text(
+              isEs ? 'Restaurar compras' : context.tr("Restore purchases")),
           trailing: purchaseState.restorePending
               ? const SizedBox.square(
                   dimension: 20,
@@ -585,8 +662,8 @@ class _SubscriptionStatus extends StatelessWidget {
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             secondary: const Icon(Icons.bug_report_outlined),
-            title: const Text('Simulate Coach Mode'),
-            subtitle: const Text('Debug only'),
+            title: Text(context.tr("Simulate Coach Mode")),
+            subtitle: Text(context.tr("Debug only")),
             value: isPro,
             onChanged: onDebugChanged,
           ),

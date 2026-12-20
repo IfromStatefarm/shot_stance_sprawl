@@ -142,6 +142,7 @@ class DrillConfigNotifier extends Notifier<DrillConfig> {
       maxIntervalSeconds: 4.0,
       enabledCalloutIds: {'shot', 'stance', 'sprawl'},
       videoEnabled: false,
+      adLibsEnabled: false,
     );
   }
 

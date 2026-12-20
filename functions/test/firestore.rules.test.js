@@ -96,6 +96,25 @@ test("social documents reject unauthenticated access", async () => {
   await assertFails(getDoc(doc(db, "workoutShares/share-a")));
 });
 
+test("badge achievement aggregates are server-only", async () => {
+  await seed("badgeAchievements/alice", {
+    uid: "alice",
+    unlockedBadgeIds: ["sprawl_25"],
+  });
+  await seed("badgeAchievementStats/sprawl_25", {
+    badgeId: "sprawl_25",
+    earnedCount: 1,
+  });
+  const db = client("alice");
+
+  await assertFails(getDoc(doc(db, "badgeAchievements/alice")));
+  await assertFails(getDoc(doc(db, "badgeAchievementStats/sprawl_25")));
+  await assertFails(setDoc(doc(db, "badgeAchievements/alice"), {
+    uid: "alice",
+    unlockedBadgeIds: ["streak_365"],
+  }));
+});
+
 test("owners can read private profiles but other users cannot", async () => {
   await seed("users/alice", profile("alice", {
     unreadSharedWorkoutCount: 7,

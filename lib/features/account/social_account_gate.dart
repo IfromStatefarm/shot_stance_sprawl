@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_text.dart';
 import 'account_controller.dart';
 import 'account_screen.dart';
 import '../compliance/compliance.dart';
@@ -49,7 +50,7 @@ class SocialAccountGate extends ConsumerWidget {
           child: FilledButton.icon(
             onPressed: () => requireSocialAccount(context, ref),
             icon: const Icon(Icons.person_add_alt_1),
-            label: const Text('Sign in for teams'),
+            label: Text(context.tr("Sign in for teams")),
           ),
         );
   }

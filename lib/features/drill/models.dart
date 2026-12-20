@@ -1,6 +1,21 @@
 // models.dart
-import 'package:flutter/foundation.dart';
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import '../../l10n/app_text.dart';
+
+double estimateWorkoutCalories({
+  required double weightLbs,
+  required Duration duration,
+  required double intensityMet,
+}) {
+  if (weightLbs <= 0 || duration <= Duration.zero || intensityMet <= 0) {
+    return 0;
+  }
+  final weightKg = weightLbs * 0.453592;
+  final durationHours = duration.inSeconds / 3600.0;
+  return intensityMet * weightKg * durationHours;
+}
 
 @immutable
 class UserProfile {
@@ -155,6 +170,13 @@ class Callout {
   }
 
   String get name => nameEn;
+
+  /// Custom names are user content and must never be translated implicitly.
+  String localizedName(String languageCode) {
+    if (languageCode == 'es') return nameEs;
+    if (isCustom) return nameEn;
+    return translateAppText(nameEn, languageCode: languageCode);
+  }
 
   Map<String, dynamic> toMap() {
     return {

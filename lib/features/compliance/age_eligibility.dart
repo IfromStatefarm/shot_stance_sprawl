@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../l10n/app_text.dart';
 
 enum AgeEligibility {
   under13,
@@ -98,15 +99,18 @@ class _AgeEligibilityScreenState extends ConsumerState<AgeEligibilityScreen> {
   Future<void> _select(AgeEligibility selection) async {
     if (_saving) return;
     setState(() => _saving = true);
-    await ref.read(ageEligibilityProvider.notifier).select(selection);
-    await widget.onFinished(selection);
-    if (mounted) setState(() => _saving = false);
+    try {
+      await ref.read(ageEligibilityProvider.notifier).select(selection);
+      await widget.onFinished(selection);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Age range')),
+      appBar: AppBar(title: Text(context.tr("Age range"))),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -120,7 +124,7 @@ class _AgeEligibilityScreenState extends ConsumerState<AgeEligibilityScreen> {
                   const Icon(Icons.person_outline, size: 56),
                   const SizedBox(height: 20),
                   Text(
-                    'Select your age range',
+                    context.tr("Select your age range"),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.w900,
@@ -128,9 +132,8 @@ class _AgeEligibilityScreenState extends ConsumerState<AgeEligibilityScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Choose the range that applies to the person using this '
-                    'app. Snap & Go uses the answer to provide an '
-                    'age-appropriate experience.',
+                    context.tr(
+                        "Choose the range that applies to the person using this app. Snap & Go uses the answer to provide an age-appropriate experience."),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
@@ -146,7 +149,7 @@ class _AgeEligibilityScreenState extends ConsumerState<AgeEligibilityScreen> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      child: Text(option.label),
+                      child: Text(context.tr(option.label)),
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -177,17 +180,16 @@ class ConnectedFeaturesRestrictedView extends StatelessWidget {
         const Icon(Icons.lock_outline, size: 48),
         const SizedBox(height: 12),
         Text(
-          'Local training mode',
+          context.tr("Local training mode"),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Accounts, teams, social sharing, cloud features, '
-          'and purchases are available only to users age 13 or older. Local '
-          'workouts, on-device progress, and local recordings remain available.',
+        Text(
+          context.tr(
+              "Accounts, teams, social sharing, cloud features, and purchases are available only to users age 13 or older. Local workouts, on-device progress, and local recordings remain available."),
           textAlign: TextAlign.center,
         ),
       ],
@@ -219,15 +221,15 @@ Future<bool> requireConnectedFeatureEligibility(
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Local training mode'),
-      content: const Text(
-        'This connected feature is available only to users age 13 or older. '
-        'You can keep using workouts and on-device progress.',
+      title: Text(context.tr("Local training mode")),
+      content: Text(
+        context.tr(
+            "This connected feature is available only to users age 13 or older. You can keep using workouts and on-device progress."),
       ),
       actions: [
         FilledButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('OK'),
+          child: Text(context.tr("OK")),
         ),
       ],
     ),

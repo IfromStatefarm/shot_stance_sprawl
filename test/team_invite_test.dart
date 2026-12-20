@@ -11,7 +11,7 @@ void main() {
             'Train your stance, shots, sprawls, and wrestling skills anywhere...'));
     expect(
       message,
-      contains('https://keepkidswrestling.com/Snap-and-go/'),
+      contains('https://keepkidswrestling.com/snap-and-go/'),
     );
     expect(message, contains('Enter team code: ABCD-1234-5678'));
     expect(message, endsWith('No excuses. No spectators. Get better.'));

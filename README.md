@@ -10,4 +10,10 @@ source and the App Store/Google Play disclosure checklist are maintained in
 standalone Google Play account-deletion request resource is
 [`web/account-deletion/index.html`](web/account-deletion/index.html) and must be
 published at
-`https://keepkidswrestling.com/Snap-and-go/account-deletion`.
+`https://keepkidswrestling.com/snap-and-go/account-deletion`.
+
+Interface languages: English, Español, and Русский, selected in **Setup > Language**.
+Russian translates interface text and workout labels. If no matching Russian
+voice pack is bundled, the selected coach audio stays in use. Shared Russian
+copy lives in `lib/l10n/russian.dart`; `AppLanguageScope` updates routes and
+dialogs when the saved language changes.
