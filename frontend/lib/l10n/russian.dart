@@ -353,6 +353,7 @@ const russianTranslations = <String, String>{
   "High knees": "Высокие колени",
   "Back": "Назад",
   "Search states": "Поиск штатов",
+  "Texas or TX": "Texas или TX",
   "Yes, remind me": "Да, напоминать",
   "Snap & Go will ask permission for workout reminders.":
       "Snap & Go запросит разрешение на напоминания о тренировках.",

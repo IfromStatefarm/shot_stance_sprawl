@@ -1,5 +1,9 @@
 # Consolidated app 1.1.0 (build 2)
 
+The current testing update is **1.1.1 (build 3)**. It adds onboarding state
+search by full name or postal abbreviation, with the full scrollable list
+available when the search is empty.
+
 This version combines the current `codex/separate-frontend-backend` app with
 the settings, drill timing, review, and team-licensing changes from
 `codex/team-licensing-submit`. The frontend remains in `frontend/` and Firebase

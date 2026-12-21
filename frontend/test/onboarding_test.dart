@@ -1,9 +1,54 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shot_stance_sprawl/features/compliance/compliance.dart';
 import 'package:shot_stance_sprawl/features/onboarding/onboarding.dart';
 import 'package:shot_stance_sprawl/features/onboarding/season_schedule.dart';
+import 'package:shot_stance_sprawl/features/onboarding/onboarding_screen.dart';
 
 void main() {
+  testWidgets('state picker accepts names and abbreviations and still scrolls',
+      (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(home: OnboardingScreen(onFinished: () {})),
+    ));
+    await tester.tap(find.text('Wrestler'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    final search = find.byKey(const ValueKey('onboarding-state-search'));
+    for (final query in ['texas', 'TX', 'tx', '  tX  ']) {
+      await tester.enterText(search, query);
+      await tester.pumpAndSettle();
+      expect(find.text('Texas'), findsOneWidget, reason: query);
+      expect(
+          find.byWidgetPredicate(
+              (widget) => widget is Text && widget.data == 'TX'),
+          findsOneWidget,
+          reason: query);
+      expect(find.text('Alabama'), findsNothing, reason: query);
+    }
+    await tester.enterText(search, 'ny');
+    await tester.pumpAndSettle();
+    expect(find.text('New York'), findsOneWidget);
+
+    await tester.enterText(search, '');
+    await tester.pumpAndSettle();
+    expect(find.text('Alabama'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Wyoming'), 450,
+        scrollable: find
+            .descendant(
+                of: find.byKey(const ValueKey('choices-1')),
+                matching: find.byType(Scrollable))
+            .first);
+    await tester.tap(find.text('Wyoming'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('What are you training for?'), findsOneWidget);
+  });
+
   test('age eligibility keeps connected features behind the 13+ selection', () {
     expect(AgeEligibility.under13.allowsConnectedFeatures, isFalse);
     expect(AgeEligibility.thirteenOrOlder.allowsConnectedFeatures, isTrue);

@@ -6,6 +6,7 @@ import '../../app_theme.dart';
 import '../drill/providers.dart';
 import 'onboarding.dart';
 import 'season_schedule.dart';
+import 'state_search.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   final VoidCallback onFinished;
@@ -191,8 +192,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: TextField(
+              key: const ValueKey('onboarding-state-search'),
+              autocorrect: false,
               decoration: InputDecoration(
                 labelText: context.tr("Search states"),
+                hintText: context.tr('Texas or TX'),
                 prefixIcon: const Icon(Icons.search),
                 border: const OutlineInputBorder(),
               ),
@@ -200,10 +204,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
           ),
           for (final stateName in seasonDatesByState.keys)
-            if (stateName.toLowerCase().contains(_stateSearch.toLowerCase()))
+            if (stateMatchesSearch(stateName, _stateSearch))
               _ChoiceTile(
                 icon: Icons.location_on_outlined,
                 title: stateName,
+                subtitle: usStateAbbreviations[stateName],
                 selected: _stateName == stateName,
                 onTap: () => setState(() => _stateName = stateName),
               ),

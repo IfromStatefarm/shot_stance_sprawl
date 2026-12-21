@@ -3,7 +3,7 @@
 Shadow wrestling drill assistant, organized as one repository with independently
 buildable frontend and backend projects.
 
-The combined testing version is **1.1.0 (build 2)**. See
+The combined testing version is **1.1.1 (build 3)**. See
 [included changes and device installation](docs/consolidated_version.md).
 
 | Directory | Responsibility |
@@ -60,7 +60,7 @@ From `frontend/`, build the signed production upload bundle:
 ```sh
 flutter clean
 flutter pub get
-flutter build appbundle --flavor prod --release --build-name=1.1.0 --build-number=2
+flutter build appbundle --flavor prod --release --build-name=1.1.1 --build-number=3
 python ../scripts/verify_android_release_artifact.py build/app/outputs/bundle/prodRelease/app-prod-release.aab
 ```
 
