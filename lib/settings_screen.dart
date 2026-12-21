@@ -1,19 +1,78 @@
-import 'dart:io';
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:record/record.dart';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'features/drill/providers.dart';
+import 'l10n/app_text.dart';
+import 'app_theme.dart';
+import 'core/local_file_storage.dart';
+import 'features/account/account.dart';
+import 'features/billing/team_licensing_screen.dart';
+import 'features/compliance/compliance.dart';
+import 'features/drill/drill.dart';
+import 'features/drill/presentation/settings_presentation.dart';
+import 'features/onboarding/onboarding_feature.dart';
+import 'features/onboarding/season_schedule.dart';
+import 'features/recordings/recordings.dart';
+
+enum _SettingsSection {
+  profile,
+  preferences,
+  audio,
+  subscription,
+  privacy;
+
+  String title(BuildContext context, bool isEs) => switch (this) {
+        profile => isEs ? 'Perfil y equipo' : context.tr('Profile and team'),
+        preferences =>
+          isEs ? 'Preferencias de la app' : context.tr('App preferences'),
+        audio => isEs ? 'Audio y comandos' : context.tr('Audio and callouts'),
+        subscription => context.tr('Coach Mode'),
+        privacy => isEs ? 'Privacidad y datos' : context.tr('Privacy and data'),
+      };
+
+  String subtitle(BuildContext context, bool isEs) => switch (this) {
+        profile => isEs
+            ? 'Foto, peso, temporada y cuenta'
+            : context.tr('Photo, weight, season, and account'),
+        preferences => isEs
+            ? 'Idioma, estilo de botones y recordatorios'
+            : context.tr('Language, button style, and reminders'),
+        audio => isEs
+            ? 'Voz del entrenador, ad libs y comandos personalizados'
+            : context.tr('Coach voice, ad libs, and custom callouts'),
+        subscription => isEs
+            ? 'Suscripción, compras y beneficios'
+            : context.tr('Subscription, purchases, and benefits'),
+        privacy => isEs
+            ? 'Videos de repaso, rango de edad y datos locales'
+            : context.tr('Review videos, age range, and local data'),
+      };
+
+  IconData get icon => switch (this) {
+        profile => Icons.person_outline_rounded,
+        preferences => Icons.tune_rounded,
+        audio => Icons.record_voice_over_outlined,
+        subscription => Icons.workspace_premium_outlined,
+        privacy => Icons.shield_outlined,
+      };
+}
 
 class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({super.key});
+  final _SettingsSection? _section;
+
+  const SettingsScreen({super.key}) : _section = null;
+
+  const SettingsScreen._detail(_SettingsSection section) : _section = section;
+
+  void _buyPro(WidgetRef ref) {
+    unawaited(ref.read(proPurchaseProvider.notifier).buyPro());
+  }
 
   Future<void> _launchURL(String urlString) async {
-    final Uri url = Uri.parse(urlString);
+    final url = Uri.parse(urlString);
     try {
       await launchUrl(url, mode: LaunchMode.externalApplication);
     } catch (e) {
@@ -21,233 +80,533 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final currentLang = ref.watch(languageProvider);
-    final isPro = ref.watch(isProProvider);
-    final user = ref.watch(userProfileProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(currentLang == 'es' ? 'Ajustes' : 'Settings'),
-      ),
-      body: ListView(
-        children: [
-          _SectionHeader(title: currentLang == 'es' ? 'Perfil' : 'Profile'),
-          _ProfileHeader(user: user),
-          
-          const Divider(),
-
-          _SectionHeader(title: currentLang == 'es' ? 'Preferencias' : 'Preferences'),
-          ListTile(
-            leading: const Icon(Icons.language),
-            title: Text(currentLang == 'es' ? 'Idioma' : 'Language'),
-            subtitle: Text(currentLang == 'es' ? 'Español' : 'English'),
-            trailing: Switch(
-              value: currentLang == 'es',
-              activeColor: Colors.blue,
-              onChanged: (val) {
-                ref.read(languageProvider.notifier).state = val ? 'es' : 'en';
-              },
+  Future<void> _confirmDeleteLocalData(
+    BuildContext context,
+    WidgetRef ref,
+    bool isEs,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+            isEs ? 'Borrar datos locales' : context.tr("Delete local data")),
+        content: Text(
+          isEs
+              ? 'Esto borra perfil, progreso, grabaciones, comandos y ajustes guardados en este dispositivo. Se conserva el rango de edad requerido para seguridad.'
+              : context.tr(
+                  "This removes the profile, progress, review videos, callouts, and saved settings on this device. The required age-range safety choice is retained."),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(isEs ? 'Cancelar' : context.tr("Cancel")),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppBrandColors.red,
+              foregroundColor: Colors.white,
             ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(isEs ? 'Borrar' : context.tr("Delete")),
           ),
-         SwitchListTile(
-            secondary: const Icon(Icons.touch_app),
-            title: Text(currentLang == 'es' ? 'Botones en pantalla' : 'Show Callout Buttons'),
-            subtitle: Text(currentLang == 'es' ? 'Controles manuales' : 'Manual triggers on screen'),
-            value: ref.watch(adLibEnabledProvider),
-            onChanged: (v) => ref.read(adLibEnabledProvider.notifier).state = v,
-          ),
-
-          const Divider(),
-
-          _SectionHeader(title: currentLang == 'es' ? 'Comandos Personalizados' : 'Custom Callouts'),
-          if (isPro)
-            const _CustomCalloutsManager()
-          else
-            ListTile(
-              leading: const Icon(Icons.lock, color: Colors.grey),
-              title: Text(currentLang == 'es' ? 'Bloqueado' : 'Locked'),
-              subtitle: Text(currentLang == 'es' 
-                  ? 'Suscríbete para agregar tus propios comandos' 
-                  : 'Subscribe to add your own audio cues'),
-              trailing: FilledButton(
-                onPressed: () => ref.read(isProProvider.notifier).setStatus(true),
-                child: const Text('GO PRO'),
-              ),
-            ),
-
-          const Divider(),
-
-          _SectionHeader(title: currentLang == 'es' ? 'Suscripción' : 'Subscription'),
-          SwitchListTile(
-            title: const Text('Simulate Pro Mode'),
-            subtitle: const Text('Dev Only: Unlock all features'),
-            secondary: Icon(Icons.stars, color: isPro ? Colors.amber : Colors.grey),
-            value: isPro,
-            onChanged: (val) {
-              ref.read(isProProvider.notifier).setStatus(val);
-            },
-          ),
-
-          const Divider(),
-
-          _SectionHeader(title: currentLang == 'es' ? 'Soporte' : 'Support'),
-          ListTile(
-            leading: const Icon(Icons.volunteer_activism, color: Colors.red),
-            title: const Text('Keep Kids Wrestling'),
-            trailing: const Icon(Icons.open_in_new, size: 16),
-            onTap: () => _launchURL("https://youtu.be/8rUsjXm799A"),
-          ),
-          ListTile(
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: Text(currentLang == 'es' ? 'Privacidad' : 'Privacy Policy'),
-            onTap: () => _launchURL("https://keepkidswrestling.com/privacy"),
-          ),
-          const SizedBox(height: 40),
         ],
       ),
     );
-  }
-}
 
-class _ProfileHeader extends ConsumerWidget {
-  final UserProfile user;
-  const _ProfileHeader({required this.user});
-
-  Future<void> _pickImage(WidgetRef ref) async {
-    final picker = ImagePicker();
-    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-    if (image != null) {
-      ref.read(userProfileProvider.notifier).updateProfileImage(image.path);
+    if (confirmed == true && context.mounted) {
+      await _deleteLocalData(context, ref, isEs);
     }
   }
 
-  void _editField(BuildContext context, WidgetRef ref, String label, String currentVal, Function(String) onSave, {bool isNumber = false}) {
-    final controller = TextEditingController(text: currentVal);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Edit $label'),
-        content: TextField(
-          controller: controller,
-          keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-          autofocus: true,
+  Future<void> _deleteLocalData(
+    BuildContext context,
+    WidgetRef ref,
+    bool isEs,
+  ) async {
+    final config = ref.read(drillConfigProvider);
+    final recordings =
+        await ref.read(savedRecordingsProvider.future).catchError(
+              (_) => const <SavedWorkoutVideo>[],
+            );
+    final localPaths = <String>{
+      ...config.customAudioPaths.values,
+      ...config.customAdLibAudioPaths.values,
+      ...recordings.map((video) => video.path),
+    };
+
+    for (final path in localPaths) {
+      await LocalFileStorage.deleteLocalFileIfExists(
+        path,
+        debugLabel: 'Could not delete local file',
+      );
+    }
+
+    await LocalFileStorage.deleteDirectoryIfExists(
+      await LocalStoragePaths.recordingsDirectory(),
+      recursive: true,
+      debugLabel: 'Could not delete recordings directory',
+    );
+
+    final prefs = await ref.read(sharedPrefsProvider.future);
+    final ageEligibility = ref.read(ageEligibilityProvider).selection;
+    await ref
+        .read(workoutReminderNotificationsProvider)
+        .cancelWorkoutReminders();
+    await prefs.clear();
+    if (ageEligibility != null) {
+      await prefs.setString(
+        AgeEligibilityStorage.preferenceKey,
+        ageEligibility.name,
+      );
+    }
+    await ref.read(languageProvider.notifier).setLanguage('en');
+
+    ref.invalidate(sharedPrefsProvider);
+    ref.invalidate(calloutButtonStyleProvider);
+    ref.invalidate(drillConfigProvider);
+    ref.invalidate(userProfileProvider);
+    ref.invalidate(calloutsProvider);
+    ref.invalidate(trainingProgressProvider);
+    ref.invalidate(badgeProgressProvider);
+    ref.invalidate(savedRecordingsProvider);
+    ref.invalidate(proPurchaseProvider);
+    ref.invalidate(onboardingProvider);
+
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isEs ? 'Datos locales borrados' : context.tr("Local data deleted"),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              onSave(controller.text);
-              Navigator.pop(ctx);
-            },
-            child: const Text('Save'),
-          ),
-        ],
+      ),
+    );
+  }
+
+  Future<void> _setWorkoutReminders(
+    BuildContext context,
+    WidgetRef ref,
+    bool enabled,
+    bool isEs,
+  ) async {
+    if (!enabled) {
+      await ref
+          .read(onboardingProvider.notifier)
+          .setWorkoutRemindersEnabled(false);
+      await ref
+          .read(workoutReminderNotificationsProvider)
+          .cancelWorkoutReminders();
+      return;
+    }
+
+    final granted = await const NotificationPermissionPrompter()
+        .requestWorkoutReminderPermission();
+    final profile = await ref
+        .read(onboardingProvider.notifier)
+        .setWorkoutRemindersEnabled(granted);
+    final lastWorkoutCompletedAt = profile.lastWorkoutCompletedAt;
+    if (granted && lastWorkoutCompletedAt != null) {
+      await ref
+          .read(workoutReminderNotificationsProvider)
+          .scheduleAfterWorkoutCompletion(
+            profile: profile,
+            completedAt: lastWorkoutCompletedAt,
+          );
+    }
+
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          granted
+              ? (isEs
+                  ? 'Recordatorios activados'
+                  : context.tr("Workout reminders turned on"))
+              : (isEs
+                  ? 'Permiso de notificaciones desactivado'
+                  : context.tr("Notification permission is off")),
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final lang = ref.watch(languageProvider);
-    final isEs = lang == 'es';
+    final currentLang = ref.watch(languageProvider);
+    final isEs = currentLang == 'es';
+    final section = _section;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        children: [
-          Center(
-            child: Stack(
-              children: [
-                CircleAvatar(
-                  radius: 50,
-                  backgroundColor: Colors.grey[300],
-                  backgroundImage: user.profileImageUrl != null 
-                      ? FileImage(File(user.profileImageUrl!)) 
-                      : null,
-                  child: user.profileImageUrl == null 
-                      ? const Icon(Icons.person, size: 50, color: Colors.white) 
-                      : null,
-                ),
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: GestureDetector(
-                    onTap: () => _pickImage(ref),
-                    child: const CircleAvatar(
-                      radius: 16,
-                      backgroundColor: Colors.blue,
-                      child: Icon(Icons.camera_alt, size: 16, color: Colors.white),
-                    ),
+    if (section == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(isEs ? 'Configuración' : context.tr('Setup')),
+        ),
+        body: _SettingsBody(
+          storageKey: 'settings-overview',
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isEs
+                        ? 'Personaliza tu entrenamiento'
+                        : context.tr('Personalize your training'),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    isEs
+                        ? 'Encuentra tus ajustes por categoría.'
+                        : context.tr('Find your settings by category.'),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+            for (final destination in _SettingsSection.values)
+              _SettingsCategoryTile(
+                key: ValueKey('settings-${destination.name}'),
+                section: destination,
+                isEs: isEs,
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => SettingsScreen._detail(destination),
                   ),
                 ),
-              ],
+              ),
+          ],
+        ),
+      );
+    }
+
+    final proState = section == _SettingsSection.audio ||
+            section == _SettingsSection.subscription
+        ? ref.watch(proPurchaseProvider)
+        : const ProPurchaseState(loading: false);
+    final isPro = proState.isPro;
+    final config = ref.watch(drillConfigProvider);
+    final calloutButtonStyle = ref.watch(calloutButtonStyleProvider);
+    final onboarding = ref.watch(onboardingProvider);
+    final ageEligibility = ref.watch(ageEligibilityProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(section.title(context, isEs)),
+      ),
+      body: _SettingsBody(
+        storageKey: 'settings-${section.name}',
+        children: [
+          if (section == _SettingsSection.profile)
+            _SettingsGroup(
+              title: isEs ? 'Perfil personal' : context.tr("Personal setup"),
+              child: const SettingsProfileHeader(),
             ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _ProfileStatTile(
-                  label: isEs ? 'Peso (lbs)' : 'Weight',
-                  value: '${user.weightLbs.toStringAsFixed(0)}',
-                  onTap: () => _editField(context, ref, 'Weight', user.weightLbs.toString(), (val) {
-                    final d = double.tryParse(val);
-                    if (d != null) ref.read(userProfileProvider.notifier).updateWeight(d);
-                  }, isNumber: true),
+          if (section == _SettingsSection.profile)
+            _SettingsGroup(
+              title:
+                  isEs ? 'Temporada de lucha' : context.tr("Wrestling season"),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: seasonDatesByState
+                          .containsKey(onboarding.profile?.stateName)
+                      ? onboarding.profile!.stateName
+                      : null,
+                  decoration: InputDecoration(
+                    labelText: isEs ? 'Estado' : context.tr("State"),
+                    helperText: isEs
+                        ? 'Usado para la cuenta regresiva de temporada'
+                        : context.tr("Used for the season countdown"),
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final stateName in seasonDatesByState.keys)
+                      DropdownMenuItem(
+                          value: stateName, child: Text(stateName)),
+                  ],
+                  onChanged: onboarding.profile == null
+                      ? null
+                      : (stateName) {
+                          if (stateName != null) {
+                            unawaited(ref
+                                .read(onboardingProvider.notifier)
+                                .setStateName(stateName));
+                          }
+                        },
                 ),
               ),
-              Expanded(
-                child: _ProfileStatTile(
-                  label: isEs ? 'Edad' : 'Age',
-                  value: '${user.age}',
-                  onTap: () => _editField(context, ref, 'Age', user.age.toString(), (val) {
-                    final i = int.tryParse(val);
-                    if (i != null) ref.read(userProfileProvider.notifier).updateAge(i);
-                  }, isNumber: true),
+            ),
+          if (section == _SettingsSection.profile)
+            _SettingsGroup(
+              title: isEs ? 'Cuenta y equipo' : context.tr("Account and team"),
+              child: AccountSettingsCard(isEs: isEs),
+            ),
+          if (section == _SettingsSection.preferences)
+            _SettingsGroup(
+              title: isEs ? 'Idioma' : context.tr("Language"),
+              child: const SettingsLanguageSelector(),
+            ),
+          if (section == _SettingsSection.preferences)
+            _SettingsGroup(
+              title: isEs ? 'Apariencia' : context.tr("Look"),
+              child: _LookSelector(
+                isEs: isEs,
+                style: calloutButtonStyle,
+                onChanged: (style) => unawaited(
+                  ref.read(calloutButtonStyleProvider.notifier).setStyle(style),
                 ),
               ),
-              Expanded(
-                child: _ProfileStatTile(
-                  label: isEs ? 'Equipo' : 'Team',
-                  value: user.teamName ?? '-',
-                  onTap: () => _editField(context, ref, 'Team', user.teamName ?? '', (val) {
-                    ref.read(userProfileProvider.notifier).updateTeam(val);
-                  }),
+            ),
+          if (section == _SettingsSection.preferences)
+            _SettingsGroup(
+              title: isEs ? 'Recordatorios' : context.tr("Reminders"),
+              child: SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                secondary: const Icon(Icons.notifications_active_outlined),
+                title: Text(
+                  isEs
+                      ? 'Recordatorios de workout'
+                      : context.tr("Workout reminders"),
+                ),
+                subtitle: Text(
+                  isEs
+                      ? 'Recibe un recordatorio cuando sea hora de entrenar'
+                      : context.tr('Get a nudge when it is time to train'),
+                ),
+                value: onboarding.workoutRemindersEnabled,
+                onChanged: onboarding.loaded
+                    ? (enabled) => unawaited(
+                          _setWorkoutReminders(context, ref, enabled, isEs),
+                        )
+                    : null,
+              ),
+            ),
+          if (section == _SettingsSection.audio)
+            _SettingsGroup(
+              title: isEs ? context.tr("Audio") : context.tr("Audio"),
+              child: Column(
+                children: [
+                  const SettingsVoicePackSelector(),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    secondary: const Icon(Icons.record_voice_over),
+                    title: Text(
+                        isEs ? context.tr("Ad libs") : context.tr("Ad libs")),
+                    subtitle: Text(
+                      isEs
+                          ? 'Frases extra durante comandos largos'
+                          : context.tr("Extra cues during long callouts"),
+                    ),
+                    value: config.adLibsEnabled,
+                    onChanged: (enabled) {
+                      ref
+                          .read(drillConfigProvider.notifier)
+                          .setAdLibsEnabled(enabled);
+                    },
+                  ),
+                  if (config.adLibsEnabled)
+                    ExpansionTile(
+                      key:
+                          const PageStorageKey('settings-ad-lib-customization'),
+                      tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+                      leading: const Icon(Icons.tune_rounded),
+                      title: Text(isEs
+                          ? 'Personalizar ad libs'
+                          : context.tr('Customize ad libs')),
+                      children: [
+                        SettingsAdLibSlotsManager(
+                          isPro: isPro,
+                          onUpgradeTap: () => _buyPro(ref),
+                        ),
+                      ],
+                    ),
+                  const Divider(height: 1),
+                  ExpansionTile(
+                    key: const PageStorageKey('settings-custom-callouts'),
+                    tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+                    leading: const Icon(Icons.mic_external_on_outlined),
+                    title: Text(
+                      isEs
+                          ? 'Comandos personalizados'
+                          : context.tr("Custom callouts"),
+                    ),
+                    childrenPadding: const EdgeInsets.only(bottom: 8),
+                    children: [
+                      if (isPro)
+                        const SettingsCustomCalloutsManager()
+                      else
+                        SettingsProCalloutGate(currentLang: currentLang),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          if (section == _SettingsSection.subscription)
+            _SettingsGroup(
+              title: isEs
+                  ? 'Para entrenadores y clubes'
+                  : context.tr('For coaches and clubs'),
+              child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(isEs
+                          ? 'Una licencia anual para todo tu equipo.'
+                          : context
+                              .tr('One annual license for your whole team.')),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        key: const Key('open-team-licensing'),
+                        onPressed: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                                builder: (_) => const TeamLicensingScreen())),
+                        icon: const Icon(Icons.groups_outlined),
+                        label: Text(isEs
+                            ? 'Ver paquetes de equipo'
+                            : context.tr('View team packages')),
+                      ),
+                    ],
+                  )),
+            ),
+          if (section == _SettingsSection.subscription)
+            _SettingsGroup(
+              title: isEs ? context.tr("Coach Mode") : context.tr("Coach Mode"),
+              child: _SubscriptionStatus(
+                currentLang: currentLang,
+                purchaseState: proState,
+                onBuyTap: () => _buyPro(ref),
+                onRestoreTap: () => unawaited(
+                  ref.read(proPurchaseProvider.notifier).restorePurchases(),
+                ),
+                onManageTap: () => unawaited(
+                  _launchURL(subscriptionManagementUrl(defaultTargetPlatform,
+                      productId:
+                          proState.activeProductId ?? 'snap_go_pro_monthly')),
+                ),
+                onPrivacyTap: () => unawaited(_launchURL(privacyPolicyUrl)),
+                onTermsTap: () => unawaited(_launchURL(termsOfUseUrl)),
+                onDebugChanged: kDebugMode
+                    ? (isProValue) => unawaited(
+                          ref
+                              .read(proPurchaseProvider.notifier)
+                              .setDebugOverride(isProValue),
+                        )
+                    : null,
+              ),
+            ),
+          if (section == _SettingsSection.privacy)
+            _SettingsGroup(
+              title:
+                  isEs ? 'Privacidad y datos' : context.tr("Privacy and data"),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.person_outline),
+                    title:
+                        Text(isEs ? 'Rango de edad' : context.tr("Age range")),
+                    subtitle: Text(
+                      ageEligibility.selection == null
+                          ? (isEs
+                              ? 'No seleccionado'
+                              : context.tr("Not selected"))
+                          : context.tr(ageEligibility.selection!.label),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    secondary: const Icon(Icons.videocam_outlined),
+                    title: Text(
+                      isEs
+                          ? 'Guardar videos de review'
+                          : context.tr("Save review videos"),
+                    ),
+                    subtitle: Text(
+                      isEs
+                          ? 'Controla si los drills pueden guardar grabaciones'
+                          : context.tr(
+                              "Controls whether drills can save review videos"),
+                    ),
+                    value: config.videoEnabled,
+                    onChanged: (enabled) {
+                      ref
+                          .read(drillConfigProvider.notifier)
+                          .setVideoEnabled(enabled);
+                    },
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.privacy_tip_outlined),
+                    title: Text(isEs
+                        ? 'Politica de privacidad'
+                        : context.tr("Privacy Policy")),
+                    trailing: const Icon(Icons.open_in_new, size: 18),
+                    onTap: () => unawaited(
+                      _launchURL(
+                        privacyPolicyUrl,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (section == _SettingsSection.privacy)
+            _SettingsGroup(
+              title: isEs ? 'Datos del dispositivo' : context.tr('Device data'),
+              child: ListTile(
+                leading: const Icon(
+                  Icons.delete_forever_outlined,
+                  color: AppBrandColors.red,
+                ),
+                title: Text(
+                  isEs
+                      ? 'Borrar datos locales'
+                      : context.tr("Delete local data"),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                subtitle: Text(
+                  isEs
+                      ? 'Perfil, progreso, audios y grabaciones'
+                      : context
+                          .tr("Profile, progress, audio, and review videos"),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => unawaited(
+                  _confirmDeleteLocalData(context, ref, isEs),
                 ),
               ),
-            ],
-          ),
+            ),
         ],
       ),
     );
   }
 }
 
-class _ProfileStatTile extends StatelessWidget {
-  final String label;
-  final String value;
-  final VoidCallback onTap;
+class _SettingsBody extends StatelessWidget {
+  final String storageKey;
+  final List<Widget> children;
 
-  const _ProfileStatTile({required this.label, required this.value, required this.onTap});
+  const _SettingsBody({required this.storageKey, required this.children});
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Card(
-        elevation: 0,
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.3),
-        child: Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: Column(
-            children: [
-              Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
-              const SizedBox(height: 4),
-              Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            ],
+    return SafeArea(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            key: PageStorageKey(storageKey),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: children,
           ),
         ),
       ),
@@ -255,263 +614,348 @@ class _ProfileStatTile extends StatelessWidget {
   }
 }
 
-class _CustomCalloutsManager extends ConsumerWidget {
-  const _CustomCalloutsManager();
+class _SettingsCategoryTile extends StatelessWidget {
+  final _SettingsSection section;
+  final bool isEs;
+  final VoidCallback onTap;
 
-  void _showAddDialog(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: const _AddCalloutSheet(),
+  const _SettingsCategoryTile({
+    super.key,
+    required this.section,
+    required this.isEs,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final borderRadius = BorderRadius.circular(16);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: borderRadius,
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(section.icon, color: scheme.onPrimaryContainer),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        section.title(context, isEs),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        section.subtitle(context, isEs),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.chevron_right_rounded,
+                    color: scheme.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
+}
 
-  // BUG FIX: Added Rename Dialog for existing custom callouts
-  void _showRenameDialog(BuildContext context, WidgetRef ref, Callout c) {
-    final ctrl = TextEditingController(text: c.nameEn);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Rename Callout'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'New Name'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              if (ctrl.text.isNotEmpty) {
-                ref.read(calloutsProvider.notifier).updateCalloutName(c.id, ctrl.text);
-              }
-              Navigator.pop(ctx);
-            },
-            child: const Text('Save'),
+class _SettingsGroup extends StatelessWidget {
+  final String title;
+  final Widget child;
+
+  const _SettingsGroup({
+    required this.title,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+          ),
+          Material(
+            color: scheme.surface,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.6),
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: child,
           ),
         ],
       ),
     );
   }
+}
+
+class _LookSelector extends StatelessWidget {
+  final bool isEs;
+  final CalloutButtonStyle style;
+  final ValueChanged<CalloutButtonStyle> onChanged;
+
+  const _LookSelector({
+    required this.isEs,
+    required this.style,
+    required this.onChanged,
+  });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final calloutsAsync = ref.watch(calloutsProvider);
-    final lang = ref.watch(languageProvider);
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            isEs ? 'Estilo de botones' : context.tr("Button style"),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                avatar: const Icon(Icons.toggle_on_outlined),
+                label: Text(isEs ? 'Clásico' : context.tr('Classic')),
+                selected: style == CalloutButtonStyle.classic,
+                onSelected: (_) => onChanged(CalloutButtonStyle.classic),
+              ),
+              ChoiceChip(
+                avatar: const Icon(Icons.image_outlined),
+                label: Text(isEs ? 'Moderno' : context.tr('Modern')),
+                selected: style == CalloutButtonStyle.modern,
+                onSelected: (_) => onChanged(CalloutButtonStyle.modern),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SubscriptionStatus extends StatelessWidget {
+  final String currentLang;
+  final ProPurchaseState purchaseState;
+  final VoidCallback onBuyTap;
+  final VoidCallback onRestoreTap;
+  final VoidCallback onManageTap;
+  final VoidCallback onPrivacyTap;
+  final VoidCallback onTermsTap;
+  final ValueChanged<bool>? onDebugChanged;
+
+  const _SubscriptionStatus({
+    required this.currentLang,
+    required this.purchaseState,
+    required this.onBuyTap,
+    required this.onRestoreTap,
+    required this.onManageTap,
+    required this.onPrivacyTap,
+    required this.onTermsTap,
+    required this.onDebugChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isEs = currentLang == 'es';
+    final product = purchaseState.primaryProduct;
+    final isPro = purchaseState.isPro;
+    final includedWithTeam = purchaseState.entitlementSource == 'team';
+    final annualTeamLicense = purchaseState.entitlementSource == 'team_owner';
 
     return Column(
       children: [
         ListTile(
-          leading: const Icon(Icons.add_circle, color: Colors.blue),
-          title: Text(lang == 'es' ? 'Agregar Nuevo Comando' : 'Add New Callout'),
-          onTap: () => _showAddDialog(context),
-        ),
-        
-        calloutsAsync.when(
-          data: (list) {
-            final customs = list.where((c) => c.isCustom).toList();
-            if (customs.isEmpty) return const SizedBox.shrink();
-
-            return ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: customs.length,
-              itemBuilder: (context, index) {
-                final c = customs[index];
-                return ListTile(
-                  leading: const Icon(Icons.mic, color: Colors.grey),
-                  title: Text(c.name),
-                  // Appended Edit capability along with delete
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.edit, color: Colors.blue),
-                        onPressed: () => _showRenameDialog(context, ref, c),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete, color: Colors.red),
-                        onPressed: () {
-                          ref.read(calloutsProvider.notifier).deleteCallout(c.id);
-                        },
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => Text('Error: $e'),
-        ),
-      ],
-    );
-  }
-}
-
-class _AddCalloutSheet extends ConsumerStatefulWidget {
-  const _AddCalloutSheet();
-
-  @override
-  ConsumerState<_AddCalloutSheet> createState() => _AddCalloutSheetState();
-}
-
-class _AddCalloutSheetState extends ConsumerState<_AddCalloutSheet> {
-  final TextEditingController _nameController = TextEditingController();
-  final AudioRecorder _recorder = AudioRecorder();
-  final AudioPlayer _player = AudioPlayer();
-  
-  bool _isRecording = false;
-  String? _tempPath;
-  int _selectedDuration = 0;
-
-  @override
-  void dispose() {
-    _recorder.dispose();
-    _player.dispose();
-    _nameController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _toggleRecording() async {
-    if (_isRecording) {
-      final path = await _recorder.stop();
-      setState(() {
-        _isRecording = false;
-        _tempPath = path;
-      });
-    } else {
-      if (await _recorder.hasPermission()) {
-        final dir = await getApplicationDocumentsDirectory();
-        final path = '${dir.path}/temp_${DateTime.now().millisecondsSinceEpoch}.m4a';
-        
-        await _recorder.start(const RecordConfig(), path: path);
-        setState(() => _isRecording = true);
-      }
-    }
-  }
-
-  void _save(WidgetRef ref) {
-    if (_nameController.text.isEmpty || _tempPath == null) return;
-
-    final newCallout = Callout(
-      id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
-      nameEn: _nameController.text,
-      nameEs: _nameController.text, 
-      type: _selectedDuration > 0 ? 'Duration' : 'Movement', // Set type based on whether duration was specified
-      defaultDurationSeconds: _selectedDuration, // Store duration if set
-      audioUrl: _tempPath,
-      isCustom: true,
-    );
-
-    ref.read(calloutsProvider.notifier).addCustomCallout(newCallout);
-    Navigator.pop(context);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final lang = ref.watch(languageProvider);
-    final isEs = lang == 'es';
-
-    return Padding(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            isEs ? 'Nuevo Comando' : 'New Callout',
-            style: Theme.of(context).textTheme.headlineSmall,
-            textAlign: TextAlign.center,
+          leading: Icon(
+            isPro ? Icons.verified_outlined : Icons.workspace_premium_outlined,
+            color: isPro ? AppBrandColors.gold : AppBrandColors.red,
           ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: _nameController,
-            decoration: InputDecoration(
-              labelText: isEs ? 'Nombre del comando' : 'Callout Name',
-              border: const OutlineInputBorder(),
-            ),
+          title: Text(context.tr("Snap & Go Coach Mode")),
+          subtitle: Text(
+            isPro
+                ? purchaseState.entitlementSource == 'team'
+                    ? (isEs
+                        ? 'Incluido con tu equipo'
+                        : context.tr('Included with your team'))
+                    : (isEs ? 'Activo' : context.tr("Active"))
+                : product == null
+                    ? (isEs
+                        ? 'Coach Mode no disponible'
+                        : context.tr("Coach Mode unavailable"))
+                    : (isEs
+                        ? 'Videos largos, voz de coach y ad libs - ${product.price} al mes'
+                        : context.tr(
+                            "Long videos, coach voice, and ad libs - {0} per month",
+                            args: [product.price])),
           ),
-          const SizedBox(height: 20),
-          
-          Text(isEs ? 'Tipo de Comando' : 'Callout Type', style: const TextStyle(fontWeight: FontWeight.bold)),
-      const SizedBox(height: 8),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(value: 0, label: Text('Action')),
-            ButtonSegment(value: 15, label: Text('15s')),
-            ButtonSegment(value: 30, label: Text('30s')),
-            ButtonSegment(value: 45, label: Text('45s')),
-            ButtonSegment(value: 60, label: Text('60s')),
-          ],
-          selected: {_selectedDuration},
-          onSelectionChanged: (newSelection) => setState(() => _selectedDuration = newSelection.first),
+          trailing: isPro
+              ? const Icon(Icons.check_circle, color: AppBrandColors.gold)
+              : null,
         ),
-      ),
-      const SizedBox(height: 20),
-          
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              GestureDetector(
-                onTap: _toggleRecording,
-                child: CircleAvatar(
-                  radius: 30,
-                  backgroundColor: _isRecording ? Colors.red : Colors.grey[200],
-                  child: Icon(
-                    _isRecording ? Icons.stop : Icons.mic, 
-                    color: _isRecording ? Colors.white : Colors.black,
-                    size: 30,
-                  ),
+        if (!isPro)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: purchaseState.canBuy ? onBuyTap : null,
+                child: Text(
+                  purchaseState.purchasePending
+                      ? (isEs ? 'Procesando…' : context.tr('Processing…'))
+                      : (isEs
+                          ? 'Obtener Coach Mode'
+                          : context.tr('Get Coach Mode')),
                 ),
               ),
-              if (_tempPath != null && !_isRecording) ...[
-                const SizedBox(width: 20),
-                IconButton(
-                  icon: const Icon(Icons.play_arrow, size: 40, color: Colors.blue),
-                  onPressed: () => _player.play(DeviceFileSource(_tempPath!)),
+            ),
+          ),
+        if (purchaseState.loading)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: LinearProgressIndicator(),
+          ),
+        if (purchaseState.errorMessage != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Text(
+              purchaseState.errorMessage!,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            includedWithTeam
+                ? (isEs
+                    ? 'Tu entrenador administra esta licencia de equipo.'
+                    : context.tr('Your coach manages this team license.'))
+                : annualTeamLicense
+                    ? (isEs
+                        ? 'La licencia del equipo se renueva anualmente hasta que se cancele.'
+                        : context
+                            .tr('Team licenses renew annually until canceled.'))
+                    : isEs
+                        ? 'Coach Mode es opcional y se renueva automaticamente cada mes hasta que lo canceles. Administra o cancela la suscripcion desde tu cuenta de la tienda.'
+                        : context.tr(
+                            "Coach Mode is optional and renews automatically every month until canceled. Manage or cancel it through your store account."),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 4,
+            children: [
+              TextButton(
+                onPressed: onTermsTap,
+                child:
+                    Text(isEs ? 'Terminos de uso' : context.tr("Terms of Use")),
+              ),
+              TextButton(
+                onPressed: onPrivacyTap,
+                child: Text(
+                  isEs
+                      ? 'Politica de privacidad'
+                      : context.tr("Privacy Policy"),
                 ),
-              ]
+              ),
             ],
           ),
-          const SizedBox(height: 10),
-          Center(child: Text(_isRecording ? "Recording..." : (_tempPath != null ? "Audio Recorded" : "Tap to Record"))),
-          
-          const SizedBox(height: 30),
-          FilledButton(
-            onPressed: (_tempPath != null && _nameController.text.isNotEmpty) 
-                ? () => _save(ref) 
-                : null,
-            child: Text(isEs ? 'Guardar' : 'Save Callout'),
+        ),
+        const Divider(height: 1),
+        if (!includedWithTeam)
+          ListTile(
+            leading: const Icon(Icons.manage_accounts_outlined),
+            title: Text(
+              isEs
+                  ? 'Administrar suscripcion'
+                  : context.tr("Manage subscription"),
+            ),
+            subtitle: Text(
+              isEs
+                  ? 'Cancela o cambia la renovacion en tu cuenta de la tienda'
+                  : context
+                      .tr("Cancel or change renewal in your store account"),
+            ),
+            trailing: const Icon(Icons.open_in_new, size: 18),
+            onTap: onManageTap,
+          ),
+        const Divider(height: 1),
+        ListTile(
+          leading: const Icon(Icons.restore_outlined),
+          title: Text(
+              isEs ? 'Restaurar compras' : context.tr("Restore purchases")),
+          trailing: purchaseState.restorePending
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.chevron_right),
+          onTap: purchaseState.restorePending ? null : onRestoreTap,
+        ),
+        if (onDebugChanged != null) ...[
+          const Divider(height: 1),
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            secondary: const Icon(Icons.bug_report_outlined),
+            title: Text(context.tr("Simulate Coach Mode")),
+            subtitle: Text(context.tr("Debug only")),
+            value: isPro,
+            onChanged: onDebugChanged,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  const _SectionHeader({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-      child: Text(
-        title.toUpperCase(),
-        style: TextStyle(
-          fontSize: 12,
-          letterSpacing: 1.2,
-          color: Theme.of(context).colorScheme.primary,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+      ],
     );
   }
 }

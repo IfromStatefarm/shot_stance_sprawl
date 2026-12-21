@@ -1,23 +1,18 @@
 rules_version = '2';
+
 service firebase.storage {
   match /b/{bucket}/o {
-
-    function isSignedIn() { return request.auth != null; }
-    function isAdmin() { return isSignedIn() && request.auth.token.admin == true; }
-
-    match /audio/packs/{packId}/{calloutId}.m4a {
-      allow read: if true;
-      allow write: if isAdmin();
+    match /teamPhotoUploads/{uid}/{uploadId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)');
     }
 
-    match /users/{userId}/voicepacks/{packId}/{calloutId}.m4a {
-      allow read: if true;
-      allow write: if isSignedIn() && request.auth.uid == userId;
-      allow delete: if isSignedIn() && request.auth.uid == userId;
-    }
-
-    match /{allPaths=**} {
-      allow read, write: if false;
+    match /teamPhotos/{teamId}/{photoId} {
+      allow read: if request.auth != null &&
+        firestore.exists(/databases/(default)/documents/teams/$(teamId)/members/$(request.auth.uid));
+      allow write: if false;
     }
   }
 }

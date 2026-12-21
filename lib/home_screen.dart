@@ -1,18 +1,19 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:camera/camera.dart';
 
-import 'package:audioplayers/audioplayers.dart';
-import 'package:record/record.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:shot_stance_sprawl/features/drill/drill.dart';
+import 'package:shot_stance_sprawl/features/drill/presentation/drill_presentation.dart';
+import 'package:shot_stance_sprawl/features/drill/presentation/settings_presentation.dart';
+import 'package:shot_stance_sprawl/features/social/social.dart';
 
-import 'package:shot_stance_sprawl/features/drill/models.dart';
-import 'package:shot_stance_sprawl/features/drill/providers.dart';
-import 'package:shot_stance_sprawl/features/drill/drill_engine.dart';
-import 'package:shot_stance_sprawl/drill_runner.dart'; 
+import 'l10n/app_text.dart';
+import 'app_theme.dart';
+import 'core/app_interaction_feedback.dart';
 import 'settings_screen.dart';
+
+part 'features/drill/presentation/home/home_train_widgets.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -21,41 +22,92 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
-  double _difficultyValue = 1.0; 
-
-  final List<(String, double, double)> _difficultyLevels = [
-    ('Easy (3–5s)', 3.0, 5.0),
-    ('Medium (2–4s)', 2.0, 4.0),
-    ('Hard (1–2s)', 1.0, 2.0),
-    ('Dan Gable (0.5–1.5s)', 0.5, 1.5),
-  ];
+class _BrandTitle extends StatelessWidget {
+  const _BrandTitle();
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final config = ref.read(drillConfigProvider);
-      int index = 1; 
-      for(int i=0; i<_difficultyLevels.length; i++) {
-        if((config.minIntervalSeconds - _difficultyLevels[i].$2).abs() < 0.1) {
-          index = i;
-          break;
-        }
-      }
-      setState(() {
-        _difficultyValue = index.toDouble();
-      });
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0,
+          height: 1,
+        );
+
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text.rich(
+        TextSpan(
+          style: style,
+          children: [
+            TextSpan(
+              text: context.tr("Snap & Go "),
+              style: const TextStyle(color: AppBrandColors.red),
+            ),
+            TextSpan(
+              text: context.tr("Shadow Wrestling Coach"),
+              style: const TextStyle(color: AppBrandColors.black),
+            ),
+          ],
+        ),
+        maxLines: 1,
+      ),
+    );
+  }
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  int _selectedTabIndex = 2;
+  int _tabTransitionDirection = 1;
+  bool _showFreeVideoDurationHint = false;
+  final bool _legacyFreeVideoLimitMessageEnabled = false;
+  DateTime? _lastFreeVideoDurationToastAt;
+  DateTime? _lastDifficultyLockToastAt;
+  Timer? _freeVideoDurationHintTimer;
+
+  void _updateDifficulty(double value) {
+    final requested = DrillDifficulty.values[value.round()];
+    final available = DifficultyPolicy.availableDifficulty(
+      requested,
+      isPro: ref.read(isProProvider),
+    );
+    ref.read(drillConfigProvider.notifier).setIntervalRange(
+          minSeconds: available.minSeconds,
+          maxSeconds: available.maxSeconds,
+        );
+    if (available != requested) {
+      _showDifficultyLockMessage();
+    }
+  }
+
+  void _showDifficultyLockMessage() {
+    final now = DateTime.now();
+    final lastShown = _lastDifficultyLockToastAt;
+    if (lastShown != null &&
+        now.difference(lastShown) < const Duration(milliseconds: 1200)) {
+      return;
+    }
+    _lastDifficultyLockToastAt = now;
+    _showFadingToast(
+      context,
+      ref.read(languageProvider) == 'es'
+          ? 'Necesitas Coach Mode para la dificultad más alta.'
+          : context.tr('Coach Mode is needed for the hardest difficulty.'),
+    );
+  }
+
+  void _changeTab(int index) {
+    if (index == _selectedTabIndex) return;
+
+    setState(() {
+      _tabTransitionDirection = index > _selectedTabIndex ? 1 : -1;
+      _selectedTabIndex = index;
     });
   }
 
-  void _updateDifficulty(double value) {
-    setState(() => _difficultyValue = value);
-    final index = value.round();
-    final level = _difficultyLevels[index];
-    ref.read(drillConfigProvider.notifier).setIntervalRange(
-      minSeconds: level.$2,
-      maxSeconds: level.$3,
+  void _openSettings() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
     );
   }
 
@@ -77,561 +129,605 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Future.delayed(const Duration(seconds: 3), () => entry.remove());
   }
 
-  void _showRecordingSheet(BuildContext context, WidgetRef ref, String id, String name) {
+  void _showFreeVideoDurationLockMessage(
+    BuildContext context, {
+    required bool isEs,
+  }) {
+    final now = DateTime.now();
+    final lastShown = _lastFreeVideoDurationToastAt;
+    if (lastShown != null &&
+        now.difference(lastShown) < const Duration(milliseconds: 1200)) {
+      return;
+    }
+
+    _lastFreeVideoDurationToastAt = now;
+    _showFadingToast(
+      context,
+      isEs
+          ? 'Activa Coach Mode para videos mas largos o desactiva grabacion para drills mas largos'
+          : context.tr(
+              "Unlock Coach Mode for longer videos or toggle recording off for longer drills"),
+    );
+
+    setState(() => _showFreeVideoDurationHint = true);
+    _freeVideoDurationHintTimer?.cancel();
+    _freeVideoDurationHintTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) {
+        setState(() => _showFreeVideoDurationHint = false);
+      }
+    });
+  }
+
+  void _showRecordingSheet(
+    BuildContext context,
+    String id,
+    String name, {
+    String? initialAudioPath,
+  }) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (context) => _RecordingSheetContent(calloutId: id, calloutName: name),
+      builder: (context) => HomeRecordingSheetContent(
+        calloutId: id,
+        calloutName: name,
+        initialAudioPath: initialAudioPath,
+      ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final config = ref.watch(drillConfigProvider);
-    final engine = ref.watch(drillEngineProvider);
-    final calloutsAsync = ref.watch(calloutsProvider);
-    final lang = ref.watch(languageProvider);
+  Future<void> _startConfiguredDrill({required bool isEs}) async {
+    final config = ref.read(drillConfigProvider);
+    if (config.enabledCalloutIds.isEmpty) {
+      _showFadingToast(
+        context,
+        isEs
+            ? 'Selecciona al menos un comando'
+            : context.tr("Select at least one callout"),
+      );
+      return;
+    }
+
+    final callouts = ref.read(calloutsProvider).asData?.value;
+    if (callouts == null) {
+      _showFadingToast(
+        context,
+        isEs ? 'Error de comandos' : context.tr("Callouts unavailable"),
+      );
+      return;
+    }
+
+    if (ref.read(drillEngineProvider).running) {
+      await ref.read(drillEngineProvider.notifier).stop();
+      return;
+    }
+
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const DrillRunnerScreen()),
+    );
+  }
+
+  Future<void> _applyWorkoutPreset(
+    WorkoutPreset preset, {
+    required bool startNow,
+    required bool isEs,
+  }) async {
     final notifier = ref.read(drillConfigProvider.notifier);
-    final isPro = ref.watch(isProProvider);
+    final isPro = ref.read(isProProvider);
+    final difficultyLevel = DifficultyPolicy.availableDifficulty(
+      DrillDifficulty.forScore(preset.recommendedDifficulty),
+      isPro: isPro,
+    );
+    final shouldDisableFreeRecording =
+        !isPro && ref.read(drillConfigProvider).videoEnabled;
 
-    final isEs = lang == 'es';
+    notifier.applyWorkoutPreset(
+      preset,
+      totalDurationSeconds: preset.recommendedDurationSeconds,
+      minIntervalSeconds: difficultyLevel.minSeconds,
+      maxIntervalSeconds: difficultyLevel.maxSeconds,
+      videoEnabled: shouldDisableFreeRecording ? false : null,
+    );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Shot Stance Sprawl'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const SettingsScreen()),
-            ),
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 160), 
-              children: [
-                Text(
-                  isEs ? 'Comandos' : 'Callouts',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 12),
-                calloutsAsync.when(
-                  loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => Center(child: Text('Error: $e')),
-                  data: (list) => GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 8,
-                      crossAxisSpacing: 8,
-                      childAspectRatio: 1.4,
-                    ),
-                    itemCount: list.length,
-                    itemBuilder: (context, index) {
-                      final c = list[index];
-                      return _CalloutTile(
-                        callout: c,
-                        enabled: config.enabledCalloutIds.contains(c.id),
-                        onChanged: (v) => notifier.toggleCallout(c.id, enabled: v),
-                        onRecordTapped: () => _showRecordingSheet(context, ref, c.id, isEs ? c.nameEs : c.nameEn),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          DraggableScrollableSheet(
-            initialChildSize: 0.18, 
-            minChildSize: 0.18,     
-            maxChildSize: 0.65,     
-            builder: (BuildContext context, ScrollController scrollController) {
-              return Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
-                      blurRadius: 15,
-                      offset: const Offset(0, -5),
-                    ),
-                  ],
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                ),
-                child: SingleChildScrollView(
-                  controller: scrollController,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Center(
-                          child: Container(
-                            width: 40,
-                            height: 5,
-                            margin: const EdgeInsets.only(bottom: 20),
-                            decoration: BoxDecoration(
-                              color: Colors.grey[300],
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 56,
-                          child: FilledButton.icon(
-                            onPressed: () {
-                              // BUG FIX: Prevent Silent Drill Start
-                              if (config.enabledCalloutIds.isEmpty) {
-                                _showFadingToast(context, isEs ? 'Selecciona al menos un comando' : 'Select at least one callout');
-                                return;
-                              }
+    if (mounted && shouldDisableFreeRecording) {
+      setState(() => _showFreeVideoDurationHint = false);
+    }
 
-                              final engineNotifier = ref.read(drillEngineProvider.notifier);
-                              final isProVal = ref.read(isProProvider); 
-                              
-                              if (engine.running) {
-                                engineNotifier.stop(); 
-                              } else {
-                                calloutsAsync.whenData((allCallouts) {
-                                  engineNotifier.start(
-                                    config: config,
-                                    allCallouts: allCallouts,
-                                    isPro: isProVal, 
-                                  );
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(builder: (_) => const DrillRunnerScreen()),
-                                  );
-                                });
-                              }
-                            },
-                            style: FilledButton.styleFrom(
-                              backgroundColor: engine.running ? Colors.red : Colors.green,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            ),
-                            icon: Icon(engine.running ? Icons.stop : Icons.play_arrow, size: 32),
-                            label: Text(
-                              engine.running ? (isEs ? 'DETENER' : 'STOP') : (isEs ? 'INICIAR' : 'START'),
-                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                        ),
-                        
-                        const SizedBox(height: 24),
-                        const Divider(),
-                        const SizedBox(height: 16),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              isEs ? 'GRABAR VIDEO' : 'RECORD VIDEO', 
-                              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)
-                            ),
-                            const SizedBox(width: 12),
-                            GestureDetector(
-                              onTap: () {
-                                notifier.toggleVideo();
-                                if (!config.videoEnabled) {
-                                  ref.read(drillEngineProvider.notifier).preloadCamera();
-                                  if (!isPro) {
-                                    _showFadingToast(
-                                      context, 
-                                      isEs ? 'Límite de 60s' : 'Free limit: 60s'
-                                    );
-                                  }
-                                } else {
-                                  ref.read(drillEngineProvider.notifier).disposeCamera();
-                                }
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
-                                height: 48,
-                                width: 48,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: config.videoEnabled ? Colors.red : Colors.grey[300],
-                                  boxShadow: config.videoEnabled 
-                                      ? [BoxShadow(color: Colors.red.withOpacity(0.5), blurRadius: 10, spreadRadius: 2)] 
-                                      : [],
-                                ),
-                                child: Icon(
-                                  config.videoEnabled ? Icons.videocam : Icons.videocam_off,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        Row(
-                          children: [
-                            const Icon(Icons.timer, size: 20, color: Colors.grey),
-                            const SizedBox(width: 8),
-                            Text(isEs ? 'Duración:' : 'Duration:', style: const TextStyle(fontWeight: FontWeight.bold)),
-                            const Spacer(),
-                            Text(
-                              '${(config.totalDurationSeconds / 60).round()} min',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                            ),
-                          ],
-                        ),
-                        Slider(
-                          value: (config.totalDurationSeconds / 60).toDouble(),
-                          min: 1,
-                          max: 15,
-                          divisions: 14,
-                          label: '${(config.totalDurationSeconds / 60).round()} min',
-                          onChanged: (val) {
-                            notifier.setTotalDurationSeconds((val * 60).round());
-                          },
-                        ),
-                        Row(
-                          children: [
-                            const Icon(Icons.speed, size: 20, color: Colors.grey),
-                            const SizedBox(width: 8),
-                            Text(isEs ? 'Dificultad:' : 'Difficulty:', style: const TextStyle(fontWeight: FontWeight.bold)),
-                            const Spacer(),
-                            Text(
-                              _difficultyLevels[_difficultyValue.round()].$1,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.blue),
-                            ),
-                          ],
-                        ),
-                        Slider(
-                          value: _difficultyValue,
-                          min: 0,
-                          max: 3,
-                          divisions: 3,
-                          onChanged: _updateDifficulty,
-                        ),
-                        const SizedBox(height: 30),
-                      ],
-                    ),
-                  ),
+    if (shouldDisableFreeRecording) {
+      await ref.read(drillEngineProvider.notifier).disposeCamera();
+    }
+
+    if (startNow) {
+      await _startConfiguredDrill(isEs: isEs);
+      return;
+    }
+
+    if (!mounted) return;
+    _showFadingToast(
+      context,
+      shouldDisableFreeRecording
+          ? (isEs
+              ? '${preset.title(languageCode: AppLanguageScope.languageOf(context), isEs: isEs)} cargado. Grabacion desactivada para el workout completo.'
+              : context.tr(
+                  "{0} loaded. Recording turned off for the full workout.",
+                  args: [
+                      preset.title(
+                          languageCode: AppLanguageScope.languageOf(context),
+                          isEs: isEs)
+                    ]))
+          : (isEs
+              ? '${preset.title(languageCode: AppLanguageScope.languageOf(context), isEs: isEs)} cargado'
+              : context.tr("{0} loaded", args: [
+                  preset.title(
+                      languageCode: AppLanguageScope.languageOf(context),
+                      isEs: isEs)
+                ])),
+    );
+  }
+
+  void _showWorkoutPresetPage({required bool isEs}) {
+    final dailyMission = ref.read(dailyMissionProvider);
+
+    unawaited(
+      Navigator.of(context).push<void>(
+        PageRouteBuilder<void>(
+          transitionDuration: const Duration(milliseconds: 280),
+          reverseTransitionDuration: const Duration(milliseconds: 200),
+          pageBuilder: (_, animation, secondaryAnimation) => WorkoutPresetSheet(
+            isEs: isEs,
+            dailyMission: dailyMission,
+            onPresetSelected: (preset, {required startNow}) {
+              unawaited(
+                _applyWorkoutPreset(
+                  preset,
+                  startNow: startNow,
+                  isEs: isEs,
                 ),
               );
             },
           ),
-        ],
-      ),
-    );
-  }
-}
-  
-class _FadeToast extends StatefulWidget {
-  final String message;
-  const _FadeToast({required this.message});
-
-  @override
-  State<_FadeToast> createState() => _FadeToastState();
-}
-
-class _FadeToastState extends State<_FadeToast> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _opacity;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
-    _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(_controller);
-    _controller.forward();
-    Future.delayed(const Duration(milliseconds: 2500), () {
-      if (mounted) _controller.reverse();
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _opacity,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.black87,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          widget.message,
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-          textAlign: TextAlign.center,
-        ),
-      ),
-    );
-  }
-}
-
-class _CalloutTile extends ConsumerWidget {
-  final Callout callout; 
-  final bool enabled;
-  final ValueChanged<bool> onChanged;
-  final VoidCallback onRecordTapped;
-
-  const _CalloutTile({
-    required this.callout,
-    required this.enabled,
-    required this.onChanged,
-    required this.onRecordTapped,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hasRecording = ref.watch(drillConfigProvider).customAudioPaths.containsKey(callout.id);
-    final overrideMap = ref.watch(drillConfigProvider).calloutOverrideDurations;
-    final currentDuration = overrideMap[callout.id] ?? callout.defaultDurationSeconds;
-    
-    final isPro = ref.watch(isProProvider);
-    final lang = ref.watch(languageProvider);
-    final displayName = lang == 'es' ? callout.nameEs : callout.nameEn;
-
-    return Card(
-      elevation: enabled ? 3 : 1,
-      color: enabled 
-          ? Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3) 
-          : Theme.of(context).colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: enabled ? BorderSide(color: Theme.of(context).colorScheme.primary, width: 2) : BorderSide.none,
-      ),
-      child: InkWell(
-        onTap: () => onChanged(!enabled),
-        borderRadius: BorderRadius.circular(16),
-        child: Stack(
-          children: [
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    displayName,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: enabled ? Theme.of(context).colorScheme.onSurface : Colors.grey,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  if (enabled)
-                    Text("ON", style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w900)),
-                ],
+          transitionsBuilder: (_, animation, secondaryAnimation, child) {
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.985, end: 1).animate(curved),
+                child: child,
               ),
-            ),
-            Positioned(
-              top: 4,
-              right: 4,
-              child: GestureDetector(
-                onTap: () {
-                  if (isPro) {
-                    onRecordTapped();
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: const Text('Upgrade to Pro to customize audio!'),
-                        action: SnackBarAction(label: 'UPGRADE', onPressed: () => ref.read(isProProvider.notifier).setStatus(true)),
-                      ),
-                    );
-                  }
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Theme.of(context).canvasColor.withOpacity(0.5),
-                  ),
-                  child: Icon(
-                    !isPro && !callout.isCustom ? Icons.lock : (hasRecording ? Icons.mic : Icons.mic_none),
-                    size: 16,
-                    color: !isPro ? Colors.orange : (hasRecording ? Colors.blue : Colors.grey),
-                  ),
-                ),
-              ),
-            ),
-            if (callout.type == 'Duration')
-              Positioned(
-                bottom: 4,
-                right: 4,
-                child: GestureDetector(
-                  onTap: () {
-                    if (!enabled) return; 
-                    _showDurationPicker(context, ref, callout.id, currentDuration);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: enabled ? Theme.of(context).colorScheme.primary : Colors.grey[300],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      "${currentDuration}s",
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: enabled ? Colors.white : Colors.grey[600],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
+            );
+          },
         ),
       ),
     );
   }
 
-  void _showDurationPicker(BuildContext context, WidgetRef ref, String id, int current) {
+  Future<void> _setRecordingEnabled(
+    bool enableVideo, {
+    required bool isEs,
+    required bool isPro,
+    bool playFeedback = false,
+  }) async {
+    if (playFeedback) {
+      unawaited(AppInteractionFeedback.recordingToggled());
+    }
+    ref.read(drillConfigProvider.notifier).setVideoEnabled(enableVideo);
+
+    final drillEngine = ref.read(drillEngineProvider.notifier);
+    if (enableVideo) {
+      if (!isPro) {
+        _showFreeVideoDurationLockMessage(
+          context,
+          isEs: isEs,
+        );
+      }
+      if (_legacyFreeVideoLimitMessageEnabled && !isPro) {
+        if (ref.read(drillConfigProvider).totalDurationSeconds >
+            RecordingPolicy.freeRecordingLimitSeconds) {
+          setState(() {
+            _showFreeVideoDurationHint = true;
+          });
+        }
+        _showFadingToast(
+          context,
+          isEs ? 'Limite de 60s' : context.tr("Free limit: 60s"),
+        );
+      }
+      await drillEngine.preloadCamera();
+    } else {
+      setState(() {
+        _showFreeVideoDurationHint = false;
+      });
+      await drillEngine.disposeCamera();
+    }
+  }
+
+  Future<void> _startRecordedDrill({
+    required bool isEs,
+    required bool isPro,
+  }) async {
+    if (!ref.read(drillConfigProvider).videoEnabled) {
+      await _setRecordingEnabled(true, isEs: isEs, isPro: isPro);
+    }
+    if (!mounted) return;
+    await _startConfiguredDrill(isEs: isEs);
+  }
+
+  void _showProPrompt({String? unavailableMessage}) {
+    final proPurchase = ref.read(proPurchaseProvider);
+    if (proPurchase.canBuy) {
+      unawaited(ref.read(proPurchaseProvider.notifier).buyPro());
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          userFacingPurchaseError(
+            proPurchase.errorMessage,
+            fallback: unavailableMessage ??
+                'Snap & Go Coach Mode is loading. Try again in a moment.',
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showAdLibSheet(AdLibSlot slot, {required bool isPro}) {
+    if (!slot.isUnlocked(isPro: isPro)) {
+      _showProPrompt();
+      return;
+    }
+
     showModalBottomSheet(
       context: context,
-      builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.all(20),
-          height: 200,
-          child: Column(
-            children: [
-              const Text("Select Duration", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                // BUG FIX: Added the 45s interval that was requested!
-                children: [5, 15, 30, 45, 60].map((val) {
-                  final isSelected = val == current;
-                  return ChoiceChip(
-                    label: Text("${val}s"),
-                    selected: isSelected,
-                    onSelected: (_) {
-                      ref.read(drillConfigProvider.notifier).setCalloutDuration(id, val);
-                      Navigator.pop(ctx);
-                    },
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
-        );
-      },
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: AdLibRecordingSheet(
+          slot: slot,
+          allowCustomization: slot.canCustomize(isPro: isPro),
+          onUpgradeTap: _showProPrompt,
+        ),
+      ),
     );
   }
-}
 
-class _RecordingSheetContent extends ConsumerStatefulWidget {
-  final String calloutId;
-  final String calloutName;
-  const _RecordingSheetContent({required this.calloutId, required this.calloutName});
+  void _showAddCalloutSheet({required bool isPro}) {
+    if (!isPro) {
+      final isEs = ref.read(languageProvider) == 'es';
+      _showProPrompt(
+        unavailableMessage: isEs
+            ? 'Los comandos personalizados requieren el Modo Coach. Intenta mejorar tu plan de nuevo en un momento.'
+            : context.tr(
+                "Custom callouts require Coach Mode. Try upgrading again in a moment."),
+      );
+      return;
+    }
 
-  @override
-  ConsumerState<_RecordingSheetContent> createState() => _RecordingSheetContentState();
-}
-
-class _RecordingSheetContentState extends ConsumerState<_RecordingSheetContent> {
-  final recorder = AudioRecorder();
-  final audioPlayer = AudioPlayer();
-  bool isRecording = false;
-  String? recordedPath; 
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: const AddCalloutSheet(autoEnableOnSave: true),
+      ),
+    );
+  }
 
   @override
   void dispose() {
-    recorder.dispose();
-    audioPlayer.dispose();
+    _freeVideoDurationHintTimer?.cancel();
     super.dispose();
-  }
-
-  Future<void> _startRecording() async {
-    if (await recorder.hasPermission()) {
-      final dir = await getApplicationDocumentsDirectory();
-      final path = '${dir.path}/${widget.calloutId}_${DateTime.now().millisecondsSinceEpoch}.m4a';
-      
-      const config = RecordConfig(encoder: AudioEncoder.aacLc);
-      await recorder.start(config, path: path);
-      
-      setState(() => isRecording = true);
-    }
-  }
-
-  Future<void> _stopRecording() async {
-    final path = await recorder.stop();
-    setState(() {
-      isRecording = false;
-      recordedPath = path;
-    });
-    
-    if (path != null) {
-      ref.read(drillConfigProvider.notifier).updateCalloutAudio(widget.calloutId, path);
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     final config = ref.watch(drillConfigProvider);
-    final activePath = recordedPath ?? config.customAudioPaths[widget.calloutId];
+    final engineRunning =
+        ref.watch(drillEngineProvider.select((state) => state.running));
+    final calloutsAsync = ref.watch(calloutsProvider);
     final lang = ref.watch(languageProvider);
+    final isPro = ref.watch(isProProvider);
+    final progress = ref.watch(trainingProgressProvider);
+    final dailyMission = ref.watch(dailyMissionProvider);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
-          const SizedBox(height: 24),
-          Text(
-            isRecording 
-              ? (lang == 'es' ? 'Grabando...' : 'Recording...') 
-              : (lang == 'es' ? 'Voz: ${widget.calloutName}' : 'Voice: ${widget.calloutName}'),
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 32),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              Column(
-                children: [
-                  GestureDetector(
-                    onTap: isRecording ? _stopRecording : _startRecording,
-                    child: CircleAvatar(
-                      radius: 36,
-                      backgroundColor: isRecording ? Colors.red : Colors.redAccent,
-                      child: Icon(isRecording ? Icons.stop : Icons.mic, color: Colors.white, size: 32),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(isRecording ? "STOP" : "REC"),
-                ],
-              ),
+    final isEs = lang == 'es';
 
-              if (activePath != null && !isRecording)
-                Column(
-                  children: [
-                    GestureDetector(
-                      onTap: () => audioPlayer.play(DeviceFileSource(activePath)),
-                      child: const CircleAvatar(
-                        radius: 36,
-                        backgroundColor: Colors.blueAccent,
-                        child: Icon(Icons.play_arrow, color: Colors.white, size: 32),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text("PLAY"),
-                  ],
-                ),
-            ],
+    return Scaffold(
+      appBar: _buildAppBar(isEs),
+      body: _buildTabTransition(
+        child: _buildSelectedTab(
+          config: config,
+          engineRunning: engineRunning,
+          calloutsAsync: calloutsAsync,
+          isEs: isEs,
+          isPro: isPro,
+          progress: progress,
+          dailyMission: dailyMission,
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedTabIndex,
+        onDestinationSelected: _changeTab,
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.query_stats_outlined),
+            selectedIcon: const Icon(Icons.query_stats),
+            label: isEs ? 'Progreso' : context.tr("Progress"),
           ),
-          const SizedBox(height: 32),
-          FilledButton(
-            onPressed: () => Navigator.pop(context), 
-            child: Text(lang == 'es' ? 'Listo' : 'Done'),
+          NavigationDestination(
+            icon: const Icon(Icons.fitness_center_outlined),
+            selectedIcon: const Icon(Icons.fitness_center),
+            label: isEs ? 'Entrenar' : context.tr("Train"),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home),
+            label: isEs ? 'Inicio' : context.tr("Home"),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.video_library_outlined),
+            selectedIcon: const Icon(Icons.video_library),
+            label: isEs ? context.tr("Review") : context.tr("Review"),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.groups_outlined),
+            selectedIcon: const Icon(Icons.groups_rounded),
+            label: context.tr("Social"),
           ),
         ],
       ),
+    );
+  }
+
+  PreferredSizeWidget? _buildAppBar(bool isEs) {
+    Widget title;
+    switch (_selectedTabIndex) {
+      case 0:
+        title = Text(isEs ? 'Progreso' : context.tr("Progress"));
+        break;
+      case 1:
+        title = Text(isEs ? 'Entrenar' : context.tr("Train"));
+        break;
+      case 2:
+        title = const _BrandTitle();
+        break;
+      case 3:
+        title = Text(isEs ? context.tr("Review") : context.tr("Review"));
+        break;
+      case 4:
+        title = Text(context.tr("Social"));
+        break;
+      default:
+        title = const _BrandTitle();
+    }
+
+    return AppBar(
+      title: title,
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.settings),
+          tooltip: isEs ? 'Ajustes' : context.tr("Settings"),
+          onPressed: _openSettings,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTabTransition({required Widget child}) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+    return ClipRect(
+      child: AnimatedSwitcher(
+        duration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 320),
+        reverseDuration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 320),
+        switchInCurve: Curves.easeInOutCubic,
+        switchOutCurve: Curves.easeInOutCubic,
+        layoutBuilder: (currentChild, previousChildren) {
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              for (final previousChild in previousChildren)
+                Positioned.fill(child: previousChild),
+              if (currentChild != null) Positioned.fill(child: currentChild),
+            ],
+          );
+        },
+        transitionBuilder: (child, animation) {
+          final key = child.key;
+          final childIndex =
+              key is ValueKey<int> ? key.value : _selectedTabIndex;
+          final isIncoming = childIndex == _selectedTabIndex;
+          final direction = _tabTransitionDirection.toDouble();
+          final position = isIncoming
+              ? Tween<Offset>(
+                  begin: Offset(direction, 0),
+                  end: Offset.zero,
+                ).animate(animation)
+              : Tween<Offset>(
+                  begin: Offset(-direction, 0),
+                  end: Offset.zero,
+                ).animate(animation);
+
+          return SlideTransition(
+            position: position,
+            child: child,
+          );
+        },
+        child: KeyedSubtree(
+          key: ValueKey<int>(_selectedTabIndex),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSelectedTab({
+    required DrillConfig config,
+    required bool engineRunning,
+    required AsyncValue<List<Callout>> calloutsAsync,
+    required bool isEs,
+    required bool isPro,
+    required TrainingProgress progress,
+    required WorkoutPreset dailyMission,
+  }) {
+    switch (_selectedTabIndex) {
+      case 0:
+        return TrainingProgressView(
+          progress: progress,
+          isEs: isEs,
+          onStartTraining: () {
+            _changeTab(1);
+          },
+        );
+      case 1:
+        return _buildTrainTab(
+          config: config,
+          engineRunning: engineRunning,
+          calloutsAsync: calloutsAsync,
+          isEs: isEs,
+          isPro: isPro,
+          dailyMission: dailyMission,
+        );
+      case 2:
+        return TrainingDashboard(
+          progress: progress,
+          isEs: isEs,
+          missionLoading: calloutsAsync.isLoading,
+          dailyMission: dailyMission,
+          onStartMission: () => unawaited(
+            _applyWorkoutPreset(
+              dailyMission,
+              startNow: true,
+              isEs: isEs,
+            ),
+          ),
+          onBrowseWorkouts: () => _showWorkoutPresetPage(isEs: isEs),
+          onCustomizeDrill: () {
+            _changeTab(1);
+          },
+        );
+      case 3:
+        return RecordingsView(
+          isEs: isEs,
+          onStartRecordedDrill: () {
+            unawaited(_startRecordedDrill(isEs: isEs, isPro: isPro));
+          },
+        );
+      default:
+        return SocialActivityView(isEs: isEs);
+    }
+  }
+
+  Widget _buildTrainTab({
+    required DrillConfig config,
+    required bool engineRunning,
+    required AsyncValue<List<Callout>> calloutsAsync,
+    required bool isEs,
+    required bool isPro,
+    required WorkoutPreset dailyMission,
+  }) {
+    final notifier = ref.read(drillConfigProvider.notifier);
+    final isFreeRecordingLocked = config.videoEnabled && !isPro;
+    final selectedDurationMinutes =
+        isFreeRecordingLocked ? 1 : (config.totalDurationSeconds / 60).round();
+    final durationSliderMaxMinutes = config.videoEnabled && isPro ? 10 : 15;
+    final durationSliderValue = isFreeRecordingLocked
+        ? 1.0
+        : selectedDurationMinutes.clamp(1, durationSliderMaxMinutes).toDouble();
+    final showFreeVideoDurationHint =
+        isFreeRecordingLocked && _showFreeVideoDurationHint;
+    final difficulty = DifficultyPolicy.availableDifficulty(
+      DrillDifficulty.forIntervals(
+              config.minIntervalSeconds, config.maxIntervalSeconds) ??
+          DrillDifficulty.medium,
+      isPro: isPro,
+    );
+
+    return Column(
+      children: [
+        _TrainControlDock(
+          isEs: isEs,
+          isPro: isPro,
+          engineRunning: engineRunning,
+          recordingEnabled: config.videoEnabled,
+          adLibsEnabled: config.adLibsEnabled,
+          durationMinutes: durationSliderValue,
+          durationMaxMinutes: durationSliderMaxMinutes,
+          durationLocked: isFreeRecordingLocked,
+          showFreeVideoDurationHint: showFreeVideoDurationHint,
+          difficultyValue: difficulty.index.toDouble(),
+          difficultyLabel: difficulty.label,
+          config: config,
+          onStart: () => unawaited(_startConfiguredDrill(isEs: isEs)),
+          onRecordingTap: () {
+            unawaited(
+              _setRecordingEnabled(
+                !ref.read(drillConfigProvider).videoEnabled,
+                isEs: isEs,
+                isPro: isPro,
+                playFeedback: true,
+              ),
+            );
+          },
+          onDurationLocked: () {
+            _showFreeVideoDurationLockMessage(context, isEs: isEs);
+          },
+          onDurationChanged: (val) {
+            final requestedSeconds = (val * 60).round();
+            notifier.setTotalDurationSeconds(requestedSeconds);
+            if (_showFreeVideoDurationHint) {
+              setState(() {
+                _showFreeVideoDurationHint = false;
+              });
+            }
+          },
+          onDifficultyChanged: _updateDifficulty,
+          onAdLibsChanged: (enabled) => notifier.setAdLibsEnabled(enabled),
+          onAdLibSlotTap: (slot) => _showAdLibSheet(slot, isPro: isPro),
+        ),
+        Expanded(
+          child: calloutsAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) =>
+                Center(child: Text(context.tr("Error: {0}", args: [e]))),
+            data: (list) => _CalloutToggleScroller(
+              callouts: list,
+              isEs: isEs,
+              config: config,
+              dailyMission: dailyMission,
+              onWorkoutsTap: () => _showWorkoutPresetPage(isEs: isEs),
+              onStartMission: () => unawaited(
+                _applyWorkoutPreset(
+                  dailyMission,
+                  startNow: true,
+                  isEs: isEs,
+                ),
+              ),
+              onToggle: (callout, enabled) {
+                unawaited(
+                  AppInteractionFeedback.calloutToggled(enabled: enabled),
+                );
+                notifier.toggleCallout(callout.id, enabled: enabled);
+              },
+              onRecordTapped: (callout) => _showRecordingSheet(
+                context,
+                callout.id,
+                callout.localizedName(ref.read(languageProvider)),
+                initialAudioPath: callout.audioUrl,
+              ),
+              onAddNewTapped: () => _showAddCalloutSheet(isPro: isPro),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
