@@ -2,9 +2,11 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const {initializeApp} = require("firebase-admin/app");
 
+process.env.APPLE_IAP_BUNDLE_ID = "com.snapandgo.shadowwrestling";
 initializeApp({projectId: "demo-snap-and-go"});
 const {
   appleNotificationVerifier,
+  appleResultFromHistory,
   decodeJwsPayload,
   googleStateIsEntitled,
   normalizedResult,
@@ -118,4 +120,21 @@ test("store account tokens are stable UUIDs that hide Firebase UIDs", () => {
   assert.equal(token, storeAccountToken("firebase-user-123"));
   assert.notEqual(token, storeAccountToken("another-user"));
   assert.equal(token.includes("firebase-user-123"), false);
+});
+
+test("annual verification preserves the product and rejects a mismatched requested plan", () => {
+  const uid = "team-coach";
+  const history = {data: [{lastTransactions: [{status: 1,
+    signedTransactionInfo: unsignedJws({productId: "snap_go_team_30_annual",
+      bundleId: "com.snapandgo.shadowwrestling", appAccountToken: storeAccountToken(uid),
+      originalTransactionId: "annual-123", expiresDate: Date.now() + 86400000}),
+    signedRenewalInfo: unsignedJws({autoRenewStatus: 1}),
+  }]}]};
+  const result = appleResultFromHistory(history, "annual-123", uid, "snap_go_team_30_annual");
+  assert.equal(result.productId, "snap_go_team_30_annual");
+  assert.equal(result.active, true);
+  assert.throws(() => appleResultFromHistory(history, "annual-123", uid, "snap_go_team_100_annual"),
+      /not for Snap & Go Pro/);
+  assert.throws(() => appleResultFromHistory(history, "annual-123", "other-coach", "snap_go_team_30_annual"),
+      /another app account/);
 });

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../drill/models.dart';
+import '../drill/difficulty.dart';
 import '../drill/workout_presets.dart';
 import 'workout_snapshot.dart';
 
@@ -12,9 +13,8 @@ WorkoutSnapshot workoutSnapshotForDailyMission(
   WorkoutPreset preset, {
   math.Random? random,
 }) {
-  final intervalRange = _intervalRangeForDifficulty(
-    preset.recommendedDifficulty,
-  );
+  final intervalRange =
+      DrillDifficulty.forScore(preset.recommendedDifficulty).intervalRange;
   final timedDurations = preset.resolveTimedCalloutDurations(random: random);
   final config = DrillConfig(
     totalDurationSeconds: preset.recommendedDurationSeconds,
@@ -48,11 +48,4 @@ String workoutSourceKeyForDailyMission(
       '${localDate.month.toString().padLeft(2, '0')}-'
       '${localDate.day.toString().padLeft(2, '0')}';
   return 'mission:$date:${preset.id}';
-}
-
-(double, double) _intervalRangeForDifficulty(int difficulty) {
-  if (difficulty <= 3) return (3.0, 5.0);
-  if (difficulty <= 6) return (2.0, 4.0);
-  if (difficulty <= 8) return (1.0, 2.0);
-  return (0.5, 1.5);
 }

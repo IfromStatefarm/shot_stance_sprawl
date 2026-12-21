@@ -10,6 +10,7 @@ class SubscriptionEntitlement {
   final DateTime? expiresAt;
   final bool willRenew;
   final String userId;
+  final String source;
 
   const SubscriptionEntitlement({
     required this.storeActive,
@@ -19,6 +20,7 @@ class SubscriptionEntitlement {
     required this.expiresAt,
     required this.willRenew,
     required this.userId,
+    this.source = 'personal',
   });
 
   factory SubscriptionEntitlement.fromMap(Map<Object?, Object?> value) {
@@ -41,6 +43,7 @@ class SubscriptionEntitlement {
       expiresAt: expiresAt,
       willRenew: value['willRenew'] == true,
       userId: value['userId'] as String? ?? '',
+      source: value['source'] as String? ?? 'personal',
     );
   }
 

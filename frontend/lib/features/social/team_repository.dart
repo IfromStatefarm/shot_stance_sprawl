@@ -8,6 +8,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../account/account_models.dart';
+import '../billing/team_license.dart';
 
 class TeamMembership {
   const TeamMembership({required this.teamId, required this.role});
@@ -30,6 +31,8 @@ class Team {
     required this.photoPath,
     required this.ownerUid,
     required this.status,
+    this.license,
+    this.wrestlerCount = 0,
   });
 
   final String id;
@@ -38,6 +41,8 @@ class Team {
   final String photoPath;
   final String ownerUid;
   final String status;
+  final TeamLicense? license;
+  final int wrestlerCount;
 
   factory Team.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const <String, dynamic>{};
@@ -48,7 +53,27 @@ class Team {
       photoPath: data['photoPath'] as String? ?? '',
       ownerUid: data['ownerUid'] as String? ?? '',
       status: data['status'] as String? ?? '',
+      license: data['license'] is Map
+          ? TeamLicense.fromMap(
+              Map<String, dynamic>.from(data['license'] as Map))
+          : null,
+      wrestlerCount: (data['wrestlerCount'] as num?)?.toInt() ?? 0,
     );
+  }
+}
+
+class TeamMember {
+  final String uid;
+  final String displayName;
+  final String role;
+  const TeamMember(
+      {required this.uid, required this.displayName, required this.role});
+  factory TeamMember.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data() ?? {};
+    return TeamMember(
+        uid: doc.id,
+        displayName: data['displayName'] as String? ?? 'Wrestler',
+        role: data['role'] as String? ?? 'member');
   }
 }
 
@@ -102,6 +127,24 @@ class TeamRepository {
       .doc('access')
       .snapshots()
       .map((doc) => doc.data()?['code'] as String?);
+
+  Stream<List<TeamMember>> watchMembers(String teamId,
+          {bool removed = false}) =>
+      _firestore
+          .collection('teams')
+          .doc(teamId)
+          .collection(removed ? 'removedMembers' : 'members')
+          .snapshots()
+          .map((snapshot) =>
+              snapshot.docs.map(TeamMember.fromFirestore).toList()
+                ..sort((a, b) => a.displayName
+                    .toLowerCase()
+                    .compareTo(b.displayName.toLowerCase())));
+
+  Future<void> removeMember(String uid) =>
+      _call('removeTeamMember', {'memberUid': uid});
+  Future<void> allowRejoin(String uid) =>
+      _call('allowTeamMemberRejoin', {'memberUid': uid});
 
   Future<String> photoUrl(String photoPath) =>
       _storage.ref(photoPath).getDownloadURL();

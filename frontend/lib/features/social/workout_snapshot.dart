@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../drill/models.dart';
+import '../drill/difficulty.dart';
 import '../drill/workout_presets.dart';
 
 enum WorkoutSnapshotSourceType {
@@ -103,8 +104,10 @@ class WorkoutSnapshot {
       durationSeconds:
           config?.totalDurationSeconds ?? preset.recommendedDurationSeconds,
       difficulty: preset.recommendedDifficulty,
-      minIntervalSeconds: config?.minIntervalSeconds ?? 2,
-      maxIntervalSeconds: config?.maxIntervalSeconds ?? 4,
+      minIntervalSeconds: config?.minIntervalSeconds ??
+          DrillDifficulty.forScore(preset.recommendedDifficulty).minSeconds,
+      maxIntervalSeconds: config?.maxIntervalSeconds ??
+          DrillDifficulty.forScore(preset.recommendedDifficulty).maxSeconds,
       enabledCalloutIds: List<String>.unmodifiable(calloutIds),
       timedCalloutDurations: Map<String, int>.unmodifiable({
         for (final entry in resolvedDurations.entries)
@@ -342,7 +345,7 @@ String newCustomWorkoutSourceKey(DateTime createdAt) =>
 
 int _difficultyForIntervals(double maxIntervalSeconds) {
   if (maxIntervalSeconds <= 1.5) return 10;
-  if (maxIntervalSeconds <= 2) return 8;
+  if (maxIntervalSeconds <= 3) return 8;
   if (maxIntervalSeconds <= 4) return 5;
   return 2;
 }

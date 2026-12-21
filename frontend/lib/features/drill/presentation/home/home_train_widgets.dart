@@ -120,6 +120,7 @@ class _TrainControlDock extends StatelessWidget {
                   ),
                 ),
               _CompactSliderControl(
+                key: const Key('training-difficulty-control'),
                 icon: Icons.speed,
                 label: isEs ? 'Dificultad' : context.tr("Difficulty"),
                 valueLabel: difficultyLabel,
@@ -197,6 +198,7 @@ class _CompactSliderControl extends StatelessWidget {
   final ValueChanged<double> onChanged;
 
   const _CompactSliderControl({
+    super.key,
     required this.icon,
     required this.label,
     required this.valueLabel,

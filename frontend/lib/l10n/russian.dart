@@ -1348,4 +1348,81 @@ const russianTranslations = <String, String>{
       "Сожгите примерно 5000 калорий за тренировки.",
   "Burn an estimated 10,000 calories across workouts.":
       "Сожгите примерно 10000 калорий за тренировки.",
+  "Profile and team": "Профиль и команда",
+  "App preferences": "Настройки приложения",
+  "Audio and callouts": "Звук и команды",
+  "Photo, weight, season, and account": "Фото, вес, сезон и аккаунт",
+  "Language, button style, and reminders": "Язык, вид кнопок и напоминания",
+  "Coach voice, ad libs, and custom callouts":
+      "Голос тренера, подсказки и свои команды",
+  "Subscription, purchases, and benefits": "Подписка, покупки и возможности",
+  "Review videos, age range, and local data":
+      "Видео тренировок, возраст и данные устройства",
+  "Personalize your training": "Настройте тренировки под себя",
+  "Find your settings by category.": "Выберите категорию настроек.",
+  "Get a nudge when it is time to train": "Получайте напоминания о тренировках",
+  "Customize ad libs": "Настроить подсказки",
+  "Device data": "Данные устройства",
+  "Processing…": "Обработка…",
+  "Get Coach Mode": "Подключить Coach Mode",
+  "Coach Mode is needed for the hardest difficulty.":
+      "Для самой высокой сложности нужен Coach Mode.",
+  "Team licensing": "Лицензии для команд",
+  "Coach Mode for your whole team": "Coach Mode для всей команды",
+  "One annual license. Your team code unlocks access for your wrestlers.":
+      "Одна годовая лицензия. Код команды открывает доступ вашим борцам.",
+  "Create your team first": "Сначала создайте команду",
+  "{0} of {1} wrestler seats in use":
+      "Использовано мест для борцов: {0} из {1}",
+  "Remove extra members to activate this package.":
+      "Удалите лишних участников, чтобы активировать пакет.",
+  "The team creator manages the license and wrestler seats.":
+      "Создатель команды управляет лицензией и местами для борцов.",
+  "Create or join a team": "Создать команду или вступить",
+  "Only the team creator can purchase a team license.":
+      "Лицензию для команды может купить только её создатель.",
+  "How team access works": "Как работает доступ команды",
+  "Share your team code after activating a license. Wrestlers enter the code when joining your team and receive Coach Mode automatically, with no separate player subscription.":
+      "После активации лицензии поделитесь кодом команды. Борцы вводят код при вступлении и автоматически получают Coach Mode без отдельной подписки.",
+  "Team access lasts through the paid license period. It ends if the license expires or the coach removes a wrestler. The coach is included without using a wrestler seat.":
+      "Доступ команды действует в течение оплаченного срока лицензии. Он прекращается при её истечении или удалении борца из команды. Тренер включён в лицензию и не занимает место борца.",
+  "Annual prices shown in USD. Per-wrestler prices assume every seat is filled. The store shows the final local price before purchase. Licenses renew annually until canceled.":
+      "Годовые цены указаны в долларах США. Стоимость на борца рассчитана при заполнении всех мест. Итоговая местная цена показана в магазине перед покупкой. Лицензия продлевается ежегодно до отмены.",
+  "Manage team subscription": "Управление подпиской команды",
+  "{0} wrestlers": "{0} борцов",
+  "{0} / year": "{0} в год",
+  "{0} per wrestler annually at capacity":
+      "{0} на борца в год при заполнении всех мест",
+  "Current package": "Текущий пакет",
+  "More seats needed": "Нужно больше мест",
+  "Subscribe for {0} / year": "Подписаться за {0} в год",
+  "Store purchase unavailable": "Покупка в магазине недоступна",
+  "Manage your current subscription before changing packages.":
+      "Управляйте текущей подпиской перед сменой пакета.",
+  "Manage members": "Участники команды",
+  "Remove team member?": "Удалить участника команды?",
+  "{0} will leave the team and lose team-provided Coach Mode. They will need your permission to rejoin.":
+      "{0} покинет команду и потеряет Coach Mode, предоставленный командой. Для возвращения потребуется ваше разрешение.",
+  "Remove": "Удалить",
+  "Only the team creator can manage members.":
+      "Управлять участниками может только создатель команды.",
+  "Remove wrestlers to free up licensed seats.":
+      "Удаляйте борцов, чтобы освобождать места по лицензии.",
+  "Team creator": "Создатель команды",
+  "Remove from team": "Удалить из команды",
+  "Retry removed members": "Повторить загрузку удалённых участников",
+  "Removed members": "Удалённые участники",
+  "Allow rejoin": "Разрешить возвращение",
+  "Team license": "Лицензия команды",
+  "Team Coach Mode is active": "Coach Mode команды активен",
+  "Team license is inactive": "Лицензия команды неактивна",
+  "For coaches and clubs": "Для тренеров и клубов",
+  "One annual license for your whole team.":
+      "Одна годовая лицензия для всей команды.",
+  "View team packages": "Пакеты для команд",
+  "Included with your team": "Включено в лицензию команды",
+  "Your coach manages this team license.":
+      "Этой лицензией команды управляет ваш тренер.",
+  "Team licenses renew annually until canceled.":
+      "Лицензии команд продлеваются ежегодно до отмены.",
 };

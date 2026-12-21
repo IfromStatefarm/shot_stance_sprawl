@@ -42,13 +42,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('artifact', type=Path, help='APK or AAB to verify')
     parser.add_argument('--flavor', default='prod')
+    parser.add_argument('--mode', choices=('release', 'profile'), default='release')
     args = parser.parse_args()
     frontend = Path(__file__).resolve().parents[1] / 'frontend'
     compiled = (frontend / 'build/app/intermediates/flutter' /
-                f'{args.flavor}Release/jniLibs')
+                f'{args.flavor}{args.mode.capitalize()}/jniLibs')
     libraries = sorted(compiled.glob('*/libapp.so'))
     if not libraries:
-        parser.error(f'No compiled Flutter release libraries found in {compiled}')
+        parser.error(f'No compiled Flutter {args.mode} libraries found in {compiled}')
     artifact = args.artifact.resolve()
     prefix = 'base/lib' if artifact.suffix == '.aab' else 'lib'
     failures = []

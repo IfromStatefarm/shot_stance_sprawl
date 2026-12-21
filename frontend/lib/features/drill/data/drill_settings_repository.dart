@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
+import '../difficulty.dart';
 
 class LanguageRepository {
   static const keyLanguage = 'language_code';
@@ -39,7 +40,22 @@ class DrillConfigRepository {
 
   DrillConfig? loadConfig() {
     final jsonString = prefs.getString(keyConfig);
-    return jsonString == null ? null : DrillConfig.fromJson(jsonString);
+    if (jsonString == null) return null;
+    final config = DrillConfig.fromJson(jsonString);
+    // Keep a saved difficulty selection when its standard range changes.
+    final difficulty =
+        switch ((config.minIntervalSeconds, config.maxIntervalSeconds)) {
+      (3.0, 5.0) => DrillDifficulty.easy,
+      (1.0, 2.0) => DrillDifficulty.hard,
+      (0.5, 1.5) => DrillDifficulty.danGable,
+      _ => null,
+    };
+    return difficulty == null
+        ? config
+        : config.copyWith(
+            minIntervalSeconds: difficulty.minSeconds,
+            maxIntervalSeconds: difficulty.maxSeconds,
+          );
   }
 
   Future<void> saveConfig(DrillConfig config) {

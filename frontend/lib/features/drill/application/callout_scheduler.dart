@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../intervals.dart';
 import '../models.dart';
+import '../difficulty.dart';
 
 class CalloutScheduler {
   final math.Random _random;
@@ -23,17 +24,14 @@ class CalloutScheduler {
   }
 
   double nextCalloutDelay(DrillConfig config) {
-    return isGableMode(config)
-        ? 0
+    return DrillDifficulty.forIntervals(
+                config.minIntervalSeconds, config.maxIntervalSeconds) ==
+            DrillDifficulty.danGable
+        ? DrillDifficulty.danGable.minSeconds
         : _intervals.next(
             config.minIntervalSeconds,
             config.maxIntervalSeconds,
           );
-  }
-
-  bool isGableMode(DrillConfig config) {
-    return (config.minIntervalSeconds - 0.5).abs() < 0.1 &&
-        (config.maxIntervalSeconds - 1.5).abs() < 0.1;
   }
 
   Callout pickCallout(

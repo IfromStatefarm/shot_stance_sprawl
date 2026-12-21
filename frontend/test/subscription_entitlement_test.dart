@@ -76,6 +76,28 @@ void main() {
   });
 
   group('SubscriptionEntitlement', () {
+    test('team-provided access carries its source and expires normally', () {
+      final now = DateTime.utc(2026, 12, 20);
+      final entitlement = SubscriptionEntitlement.fromMap({
+        'active': true,
+        'status': 'active',
+        'productId': 'snap_go_team_30_annual',
+        'provider': 'google_play',
+        'source': 'team',
+        'userId': 'player',
+        'expiresAt': now.add(const Duration(days: 1)).toIso8601String(),
+      });
+      expect(entitlement.source, 'team');
+      expect(entitlement.isActiveAt(now), isTrue);
+      expect(entitlement.isActiveAt(now.add(const Duration(days: 1))), isFalse);
+      expect(userFacingPurchaseError('Missing snap_go_team_30_annual'),
+          coachModeUnavailableMessage);
+      expect(
+          subscriptionManagementUrl(TargetPlatform.android,
+              productId: 'snap_go_team_30_annual'),
+          contains('sku=snap_go_team_30_annual'));
+    });
+
     test('accepts a server-active entitlement before its expiry', () {
       final now = DateTime.utc(2026, 9, 24);
       final entitlement = SubscriptionEntitlement.fromMap({

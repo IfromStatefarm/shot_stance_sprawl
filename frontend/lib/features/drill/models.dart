@@ -448,7 +448,7 @@ class DrillConfig {
   }
 
   double get metValue {
-    if (maxIntervalSeconds <= 2.0) return 11.5;
+    if (maxIntervalSeconds <= 3.0) return 11.5;
     if (maxIntervalSeconds <= 4.0) return 8.5;
     return 6.0;
   }

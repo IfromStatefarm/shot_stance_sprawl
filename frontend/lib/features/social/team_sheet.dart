@@ -12,6 +12,8 @@ import '../account/social_account_gate.dart';
 import '../drill/providers.dart';
 import '../onboarding/season_schedule.dart';
 import 'presentation/team_avatar.dart';
+import 'presentation/team_members_screen.dart';
+import '../billing/team_licensing_screen.dart';
 import 'social_providers.dart';
 import 'team_repository.dart';
 
@@ -366,6 +368,35 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                   .tr("{0} members", args: [members.asData!.value.length])),
         const SizedBox(height: 20),
         if (membership.isOwner) ...[
+          OutlinedButton.icon(
+            key: const Key('team-manage-members'),
+            onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const TeamMembersScreen())),
+            icon: const Icon(Icons.manage_accounts_outlined),
+            label: Text(isEs
+                ? 'Administrar integrantes'
+                : context.tr('Manage members')),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const TeamLicensingScreen())),
+            icon: const Icon(Icons.workspace_premium_outlined),
+            label:
+                Text(isEs ? 'Licencia del equipo' : context.tr('Team license')),
+          ),
+          if (team.license != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(team.license!.isActive
+                  ? (isEs
+                      ? 'Coach Mode del equipo activo'
+                      : context.tr('Team Coach Mode is active'))
+                  : (isEs
+                      ? 'Licencia del equipo inactiva'
+                      : context.tr('Team license is inactive'))),
+            ),
+          const SizedBox(height: 12),
           Text(isEs ? 'Código de acceso' : context.tr("Access code"),
               style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 5),

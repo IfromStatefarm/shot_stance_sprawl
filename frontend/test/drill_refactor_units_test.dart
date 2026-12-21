@@ -51,15 +51,15 @@ void main() {
       expect(picked.id, 'sprawl');
     });
 
-    test('returns zero delay for Gable mode and delegates other intervals', () {
+    test('uses a fixed Gable delay and randomizes other intervals', () {
       final intervals = _FixedIntervalStrategy(2.75);
       final scheduler = CalloutScheduler(intervalStrategy: intervals);
 
       expect(
         scheduler.nextCalloutDelay(
-          const DrillConfig(minIntervalSeconds: 0.5, maxIntervalSeconds: 1.5),
+          const DrillConfig(minIntervalSeconds: 1.5, maxIntervalSeconds: 1.5),
         ),
-        0,
+        1.5,
       );
       expect(
         scheduler.nextCalloutDelay(
@@ -630,6 +630,111 @@ void main() {
   });
 
   group('DrillEngineNotifier playback lifecycle', () {
+    test('free saved Gable settings use Hard pacing at start and resume',
+        () async {
+      const shot = Callout(
+        id: 'shot',
+        nameEn: 'Shot',
+        nameEs: 'Shot',
+        type: 'Movement',
+        audioAssetAlias: 'callout_shot',
+      );
+      const config = DrillConfig(
+        totalDurationSeconds: 30,
+        minIntervalSeconds: 1.5,
+        maxIntervalSeconds: 1.5,
+        enabledCalloutIds: {'shot'},
+      );
+      final factory =
+          _FakeAudioFactory(manualCompletionLabels: {'callout:shot'});
+      final intervals = _FixedIntervalStrategy(2);
+      final container = ProviderContainer(overrides: [
+        audioFactoryProvider.overrideWithValue(factory),
+        intervalStrategyProvider.overrideWithValue(intervals),
+        drillAudioSessionProvider.overrideWithValue(
+          DrillAudioSessionService(configure: (_) async {}),
+        ),
+      ]);
+      addTearDown(container.dispose);
+      final notifier = container.read(drillEngineProvider.notifier);
+      await notifier.warmUpForStart(
+          config: config, allCallouts: const [shot], isPro: false);
+      await notifier.start(
+          config: config,
+          allCallouts: const [shot],
+          isPro: false,
+          playStartWhistle: false);
+      final player = factory.playerFor('callout:shot');
+      await player.whenPlayStarted.timeout(const Duration(seconds: 3));
+      player.completePlayback();
+      await _waitUntil(() => intervals.calls == 1);
+      expect((intervals.lastMin, intervals.lastMax), (1.5, 3.0));
+      await notifier.pause();
+      await notifier.resume(config: config, allCallouts: const [shot]);
+      expect(intervals.calls, 2);
+      expect((intervals.lastMin, intervals.lastMax), (1.5, 3.0));
+      await notifier.pause();
+    });
+
+    for (final difficulty in DrillDifficulty.values) {
+      test('${difficulty.label} waits for audio completion before its delay',
+          () async {
+        const shot = Callout(
+          id: 'shot',
+          nameEn: 'Shot',
+          nameEs: 'Shot',
+          type: 'Movement',
+          audioAssetAlias: 'callout_shot',
+        );
+        final config = DrillConfig(
+          totalDurationSeconds: 30,
+          minIntervalSeconds: difficulty.minSeconds,
+          maxIntervalSeconds: difficulty.maxSeconds,
+          enabledCalloutIds: const {'shot'},
+        );
+        final audioFactory = _FakeAudioFactory(
+          manualCompletionLabels: {'callout:shot'},
+        );
+        final intervals = _FixedIntervalStrategy(difficulty.minSeconds);
+        final container = ProviderContainer(overrides: [
+          audioFactoryProvider.overrideWithValue(audioFactory),
+          intervalStrategyProvider.overrideWithValue(intervals),
+          drillAudioSessionProvider.overrideWithValue(
+            DrillAudioSessionService(configure: (_) async {}),
+          ),
+        ]);
+        addTearDown(container.dispose);
+        final notifier = container.read(drillEngineProvider.notifier);
+        await notifier.start(
+          config: config,
+          allCallouts: const [shot],
+          isPro: true,
+          playStartWhistle: false,
+        );
+        final player = audioFactory.playerFor('callout:shot');
+        await player.whenPlayStarted.timeout(const Duration(seconds: 3));
+        final delay =
+            Duration(milliseconds: (difficulty.minSeconds * 1000).round());
+
+        // Let the entire configured gap pass while the audio is still playing.
+        await Future<void>.delayed(delay + const Duration(milliseconds: 150));
+        expect(player.playCalls, 1);
+        expect(intervals.calls, 0);
+        expect(container.read(drillEngineProvider).calloutsCompleted, 0);
+
+        final afterAudio = Stopwatch()..start();
+        player.completePlayback();
+        await _waitUntil(
+            () => container.read(drillEngineProvider).calloutsCompleted == 1);
+        await Future<void>.delayed(delay - const Duration(milliseconds: 150));
+        expect(player.playCalls, 1);
+        await _waitUntil(() => player.playCalls == 2);
+        expect(afterAudio.elapsed, greaterThanOrEqualTo(delay));
+        expect(intervals.calls, difficulty == DrillDifficulty.danGable ? 0 : 1);
+        await notifier.pause();
+      });
+    }
+
     test(
       'pause during playback invalidates the cue and resume schedules once',
       () async {
@@ -928,12 +1033,16 @@ class _CyclingRandom implements math.Random {
 class _FixedIntervalStrategy implements IntervalStrategy {
   final double value;
   var calls = 0;
+  double? lastMin;
+  double? lastMax;
 
   _FixedIntervalStrategy(this.value);
 
   @override
   double next(double minSeconds, double maxSeconds) {
     calls++;
+    lastMin = minSeconds;
+    lastMax = maxSeconds;
     return value;
   }
 }

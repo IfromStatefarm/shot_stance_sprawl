@@ -23,9 +23,11 @@ class SettingsLanguageSelector extends ConsumerWidget {
       child: DropdownButtonFormField<String>(
         key: ValueKey('app-language-$currentLanguage'),
         initialValue: currentLanguage,
+        isExpanded: true,
         decoration: InputDecoration(
           labelText:
               isEs ? 'Idioma de la aplicación' : context.tr("App language"),
+          helperMaxLines: 3,
           helperText: currentLanguage == 'ru' && !hasMatchingAudio
               ? context
                   .tr('Russian text; the selected coach audio stays in use')
@@ -135,6 +137,7 @@ class SettingsVoicePackSelector extends ConsumerWidget {
               DropdownButtonFormField<String>(
                 key: ValueKey('voice-pack-${selectedForLanguage.id}'),
                 initialValue: selectedForLanguage.id,
+                isExpanded: true,
                 decoration: InputDecoration(
                   labelText:
                       isEs ? 'Voz del entrenador' : context.tr("Coach voice"),
@@ -145,7 +148,7 @@ class SettingsVoicePackSelector extends ConsumerWidget {
                   for (final pack in sameLanguage)
                     DropdownMenuItem(
                       value: pack.id,
-                      child: Text(pack.name),
+                      child: Text(pack.name, overflow: TextOverflow.ellipsis),
                     ),
                 ],
                 onChanged: (packId) {

@@ -110,8 +110,11 @@ class _DrillRunnerScreenState extends ConsumerState<DrillRunnerScreen> {
 
   Future<CountdownDrillStart> _prepareDrillForCountdown() async {
     final isPremium = ref.read(isProProvider);
-    final cfg = RecordingPolicy.effectiveConfig(
-      config: ref.read(drillConfigProvider),
+    final cfg = DifficultyPolicy.effectiveConfig(
+      config: RecordingPolicy.effectiveConfig(
+        config: ref.read(drillConfigProvider),
+        isPro: isPremium,
+      ),
       isPro: isPremium,
     );
     final callouts = await ref.read(calloutsForActivePackProvider.future);
@@ -263,7 +266,11 @@ class _DrillRunnerScreenState extends ConsumerState<DrillRunnerScreen> {
       ),
     );
     final configuredDrill = ref.watch(drillConfigProvider);
-    final cfg = _activeSession?.configSnapshot ?? configuredDrill;
+    final cfg = _activeSession?.configSnapshot ??
+        DifficultyPolicy.effectiveConfig(
+          config: configuredDrill,
+          isPro: ref.watch(isProProvider),
+        );
     final useLandscapeCameraLayout = cfg.videoEnabled &&
         MediaQuery.orientationOf(context) == Orientation.landscape;
 
@@ -393,14 +400,7 @@ class _DrillRunnerScreenState extends ConsumerState<DrillRunnerScreen> {
   }
 
   static String _difficultyLabel(double minSeconds, double maxSeconds) {
-    bool matches(double min, double max) {
-      return (minSeconds - min).abs() < 0.1 && (maxSeconds - max).abs() < 0.1;
-    }
-
-    if (matches(3.0, 5.0)) return 'Easy mode';
-    if (matches(2.0, 4.0)) return 'Medium mode';
-    if (matches(1.0, 2.0)) return 'Hard mode';
-    if (matches(0.5, 1.5)) return 'Dan Gable mode';
-    return 'Custom mode';
+    return DrillDifficulty.forIntervals(minSeconds, maxSeconds)?.modeLabel ??
+        'Custom mode';
   }
 }

@@ -474,7 +474,7 @@ class _RunnerControls extends StatelessWidget {
   }
 }
 
-// The  video processing overlay is a critical UX component that appears after the drill ends while the app finalizes the video file. It features a sleek loading animation and informative text to keep users engaged during this potentially lengthy process, especially on slower devices. The overlay also handles both Free and Pro user flows, providing tailored messaging based on the user's subscription status. By blocking interaction with the underlying UI, it prevents any accidental taps that could disrupt the processing workflow. Overall, this overlay transforms what could be a frustrating wait into a polished and reassuring experience for users as they await their drill summary video.
+// Keeps the processing clip in its original proportions above the status text.
 class _VideoProcessingOverlay extends ConsumerStatefulWidget {
   const _VideoProcessingOverlay();
 
@@ -492,13 +492,22 @@ class _VideoProcessingOverlayState
   void initState() {
     super.initState();
     _controller =
-        VideoPlayerController.asset('assets/images/kkwloading_page.mp4')
-          ..initialize().then((_) {
-            _controller.setLooping(true);
-            _controller.setVolume(0.0); // Keep processing silent
-            _controller.play();
-            setState(() => _initialized = true);
-          });
+        VideoPlayerController.asset('assets/images/kkwloading_page.mp4');
+    unawaited(_initializeVideo());
+  }
+
+  Future<void> _initializeVideo() async {
+    try {
+      await _controller.initialize();
+      if (!mounted) return;
+      await _controller.setLooping(true);
+      await _controller.setVolume(0.0);
+      if (!mounted) return;
+      await _controller.play();
+      if (mounted) setState(() => _initialized = true);
+    } catch (error) {
+      debugPrint('Could not play processing video: $error');
+    }
   }
 
   @override
@@ -511,54 +520,99 @@ class _VideoProcessingOverlayState
   Widget build(BuildContext context) {
     final isPro = ref.watch(isProProvider);
 
-    return Container(
-      color: Colors.black,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          if (_initialized)
-            SizedBox.expand(
-              child: FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(
-                  width: _controller.value.size.width,
-                  height: _controller.value.size.height,
-                  child: VideoPlayer(_controller),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final aspectRatio = _initialized ? _controller.value.aspectRatio : 3 / 2;
+
+    return Material(
+      color: theme.scaffoldBackgroundColor,
+      child: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight:
+                    (constraints.maxHeight - 48).clamp(0.0, double.infinity),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: scheme.outlineVariant.withValues(alpha: 0.5),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 24,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: AspectRatio(
+                            key: const Key('processing-video-frame'),
+                            aspectRatio: aspectRatio,
+                            child: ColoredBox(
+                              color: Colors.black,
+                              child: _initialized
+                                  ? VideoPlayer(_controller)
+                                  : const Center(
+                                      child: Icon(
+                                        Icons.movie_outlined,
+                                        color: Colors.white54,
+                                        size: 40,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      const Center(
+                        child: SizedBox.square(
+                          dimension: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          context.tr('Finalizing Video...'),
+                          key: const Key('processing-video-title'),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        isPro
+                            ? context.tr('Processing raw high-quality file...')
+                            : context.tr(
+                                'Coach Mode skips this extra processing step.'),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          Container(
-              color:
-                  Colors.black38), // Elegant translucent layer for legibility
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(color: Colors.white),
-              const SizedBox(height: 20),
-              Text(
-                context.tr("Finalizing Video..."),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                isPro
-                    ? context.tr("Processing raw high-quality file...")
-                    : context
-                        .tr("Coach Mode skips this extra processing step."),
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 14,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ],
           ),
-        ],
+        ),
       ),
     );
   }

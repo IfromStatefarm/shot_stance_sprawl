@@ -13,6 +13,7 @@ import '../../onboarding/onboarding.dart';
 import '../../onboarding/workout_reminder_notifications.dart';
 import '../ad_libs.dart';
 import '../intervals.dart';
+import '../difficulty_policy.dart';
 import '../models.dart';
 import '../recording_policy.dart';
 import '../services/drill_audio_session_service.dart';
@@ -206,8 +207,11 @@ class DrillEngineNotifier extends Notifier<DrillState>
     if (_sessions.isStarting || state.running) return;
     final preparationGeneration = _playbackGeneration;
 
-    final effectiveConfig = RecordingPolicy.effectiveConfig(
-      config: config,
+    final effectiveConfig = DifficultyPolicy.effectiveConfig(
+      config: RecordingPolicy.effectiveConfig(
+        config: config,
+        isPro: isPro,
+      ),
       isPro: isPro,
     );
     final preparationKey = _scheduler.preparationKey(
@@ -282,8 +286,11 @@ class DrillEngineNotifier extends Notifier<DrillState>
       await _stopAllCueChannels();
       if (!_isStartCurrent(thisSession, playbackGeneration)) return;
 
-      final effectiveConfig = RecordingPolicy.effectiveConfig(
-        config: config,
+      final effectiveConfig = DifficultyPolicy.effectiveConfig(
+        config: RecordingPolicy.effectiveConfig(
+          config: config,
+          isPro: isPro,
+        ),
         isPro: isPro,
       );
       final preparationKey = _scheduler.preparationKey(
@@ -455,11 +462,16 @@ class DrillEngineNotifier extends Notifier<DrillState>
     state = state.copyWith(paused: false);
     _timers.cancel(keepTicker: true);
     _timers.start();
-    final selected = _scheduler.selectedCalloutsFor(config, allCallouts);
+    final effectiveConfig = DifficultyPolicy.effectiveConfig(
+      config: config,
+      isPro: state.isPro,
+    );
+    final selected =
+        _scheduler.selectedCalloutsFor(effectiveConfig, allCallouts);
 
     _scheduleNext(
-      _scheduler.nextCalloutDelay(config),
-      config,
+      _scheduler.nextCalloutDelay(effectiveConfig),
+      effectiveConfig,
       selected,
       session,
       playbackGeneration,
@@ -530,6 +542,8 @@ class DrillEngineNotifier extends Notifier<DrillState>
       }
     }
 
+    // playCallout completes on the player's completion event, so the interval
+    // never includes time spent speaking the cue. Timed holds run first.
     final delay = _scheduler.nextCalloutDelay(cfg);
 
     if (next.type == 'Duration' && effectiveDuration > 0) {

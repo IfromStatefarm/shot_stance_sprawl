@@ -60,45 +60,41 @@ class _BrandTitle extends StatelessWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedTabIndex = 2;
   int _tabTransitionDirection = 1;
-  double _difficultyValue = 1.0;
   bool _showFreeVideoDurationHint = false;
   final bool _legacyFreeVideoLimitMessageEnabled = false;
   DateTime? _lastFreeVideoDurationToastAt;
+  DateTime? _lastDifficultyLockToastAt;
   Timer? _freeVideoDurationHintTimer;
 
-  final List<(String, double, double)> _difficultyLevels = [
-    ('Easy', 3.0, 5.0),
-    ('Medium', 2.0, 4.0),
-    ('Hard', 1.0, 2.0),
-    ('Dan Gable', 0.5, 1.5),
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final config = ref.read(drillConfigProvider);
-      int index = 1;
-      for (int i = 0; i < _difficultyLevels.length; i++) {
-        if ((config.minIntervalSeconds - _difficultyLevels[i].$2).abs() < 0.1) {
-          index = i;
-          break;
-        }
-      }
-      setState(() {
-        _difficultyValue = index.toDouble();
-      });
-    });
+  void _updateDifficulty(double value) {
+    final requested = DrillDifficulty.values[value.round()];
+    final available = DifficultyPolicy.availableDifficulty(
+      requested,
+      isPro: ref.read(isProProvider),
+    );
+    ref.read(drillConfigProvider.notifier).setIntervalRange(
+          minSeconds: available.minSeconds,
+          maxSeconds: available.maxSeconds,
+        );
+    if (available != requested) {
+      _showDifficultyLockMessage();
+    }
   }
 
-  void _updateDifficulty(double value) {
-    setState(() => _difficultyValue = value);
-    final index = value.round();
-    final level = _difficultyLevels[index];
-    ref.read(drillConfigProvider.notifier).setIntervalRange(
-          minSeconds: level.$2,
-          maxSeconds: level.$3,
-        );
+  void _showDifficultyLockMessage() {
+    final now = DateTime.now();
+    final lastShown = _lastDifficultyLockToastAt;
+    if (lastShown != null &&
+        now.difference(lastShown) < const Duration(milliseconds: 1200)) {
+      return;
+    }
+    _lastDifficultyLockToastAt = now;
+    _showFadingToast(
+      context,
+      ref.read(languageProvider) == 'es'
+          ? 'Necesitas Coach Mode para la dificultad más alta.'
+          : context.tr('Coach Mode is needed for the hardest difficulty.'),
+    );
   }
 
   void _changeTab(int index) {
@@ -114,14 +110,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Navigator.of(context).push<void>(
       MaterialPageRoute(builder: (_) => const SettingsScreen()),
     );
-  }
-
-  int _difficultyIndexForPreset(WorkoutPreset preset) {
-    final difficulty = preset.recommendedDifficulty;
-    if (difficulty <= 3) return 0;
-    if (difficulty <= 6) return 1;
-    if (difficulty <= 8) return 2;
-    return 3;
   }
 
   void _showFadingToast(BuildContext context, String message) {
@@ -226,27 +214,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     required bool isEs,
   }) async {
     final notifier = ref.read(drillConfigProvider.notifier);
-    final difficultyIndex = _difficultyIndexForPreset(preset);
-    final difficultyLevel = _difficultyLevels[difficultyIndex];
     final isPro = ref.read(isProProvider);
+    final difficultyLevel = DifficultyPolicy.availableDifficulty(
+      DrillDifficulty.forScore(preset.recommendedDifficulty),
+      isPro: isPro,
+    );
     final shouldDisableFreeRecording =
         !isPro && ref.read(drillConfigProvider).videoEnabled;
 
     notifier.applyWorkoutPreset(
       preset,
       totalDurationSeconds: preset.recommendedDurationSeconds,
-      minIntervalSeconds: difficultyLevel.$2,
-      maxIntervalSeconds: difficultyLevel.$3,
+      minIntervalSeconds: difficultyLevel.minSeconds,
+      maxIntervalSeconds: difficultyLevel.maxSeconds,
       videoEnabled: shouldDisableFreeRecording ? false : null,
     );
 
-    if (mounted) {
-      setState(() {
-        _difficultyValue = difficultyIndex.toDouble();
-        if (shouldDisableFreeRecording) {
-          _showFreeVideoDurationHint = false;
-        }
-      });
+    if (mounted && shouldDisableFreeRecording) {
+      setState(() => _showFreeVideoDurationHint = false);
     }
 
     if (shouldDisableFreeRecording) {
@@ -660,6 +645,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         : selectedDurationMinutes.clamp(1, durationSliderMaxMinutes).toDouble();
     final showFreeVideoDurationHint =
         isFreeRecordingLocked && _showFreeVideoDurationHint;
+    final difficulty = DifficultyPolicy.availableDifficulty(
+      DrillDifficulty.forIntervals(
+              config.minIntervalSeconds, config.maxIntervalSeconds) ??
+          DrillDifficulty.medium,
+      isPro: isPro,
+    );
 
     return Column(
       children: [
@@ -673,8 +664,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           durationMaxMinutes: durationSliderMaxMinutes,
           durationLocked: isFreeRecordingLocked,
           showFreeVideoDurationHint: showFreeVideoDurationHint,
-          difficultyValue: _difficultyValue,
-          difficultyLabel: _difficultyLevels[_difficultyValue.round()].$1,
+          difficultyValue: difficulty.index.toDouble(),
+          difficultyLabel: difficulty.label,
           config: config,
           onStart: () => unawaited(_startConfiguredDrill(isEs: isEs)),
           onRecordingTap: () {

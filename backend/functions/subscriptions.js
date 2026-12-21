@@ -15,7 +15,8 @@ const {HttpsError, onCall, onRequest} = require("firebase-functions/v2/https");
 const {enforceAppCheck} = require("./app_check");
 
 const db = getFirestore();
-const productId = "snap_go_pro_monthly";
+const {teamPlans, individualProductId: productId, subscriptionProductIds,
+  syncTeamLicense, teamEntitlement} = require("./team_licensing");
 const purchaseCollection = "subscriptionPurchases";
 // An Android deployment can explicitly omit Apple credentials and endpoints.
 // Existing iOS/development deployments keep their current default behavior.
@@ -165,13 +166,14 @@ function normalizedResult({
   expiresAt,
   willRenew,
   credential,
+  verifiedProductId = productId,
 }) {
   const expiryMillis = timestampMillis(expiresAt);
   return {
     provider,
     active: Boolean(active) && expiryMillis > Date.now(),
     status,
-    productId,
+    productId: verifiedProductId,
     expiresAt: new Date(expiryMillis || 0),
     willRenew: Boolean(willRenew),
     credential,
@@ -189,7 +191,7 @@ function googleStateIsEntitled(state) {
   ]).has(state);
 }
 
-async function verifyGoogle(purchaseToken, uid) {
+async function verifyGoogle(purchaseToken, uid, expectedProduct = productId) {
   const auth = new GoogleAuth({
     scopes: ["https://www.googleapis.com/auth/androidpublisher"],
   });
@@ -217,7 +219,7 @@ async function verifyGoogle(purchaseToken, uid) {
         "permission-denied", "This purchase belongs to another app account.");
   }
   const lineItems = Array.isArray(subscription.lineItems) ?
-    subscription.lineItems.filter((item) => item.productId === productId) : [];
+    subscription.lineItems.filter((item) => item.productId === expectedProduct) : [];
   if (!lineItems.length) {
     throw new HttpsError(
         "permission-denied", "The purchase is not for Snap & Go Pro.");
@@ -245,6 +247,7 @@ async function verifyGoogle(purchaseToken, uid) {
     expiresAt,
     willRenew,
     credential: {purchaseToken},
+    verifiedProductId: expectedProduct,
   });
 }
 
@@ -295,13 +298,13 @@ async function fetchAppleSubscription(transactionId, environment) {
   throw new HttpsError("not-found", "App Store transaction was not found.");
 }
 
-function appleResultFromHistory(history, transactionId, uid) {
+function appleResultFromHistory(history, transactionId, uid, expectedProduct = productId) {
   const candidates = [];
   for (const group of history.data || []) {
     for (const last of group.lastTransactions || []) {
       const transaction = decodeJwsPayload(last.signedTransactionInfo);
       const renewal = decodeJwsPayload(last.signedRenewalInfo) || {};
-      if (!transaction || transaction.productId !== productId) continue;
+      if (!transaction || transaction.productId !== expectedProduct) continue;
       if (transaction.bundleId !== appleBundleId.value()) continue;
       candidates.push({transaction, renewal, appleStatus: Number(last.status)});
     }
@@ -335,6 +338,7 @@ function appleResultFromHistory(history, transactionId, uid) {
     status,
     expiresAt: Number(transaction.expiresDate || 0),
     willRenew: Number(renewal.autoRenewStatus || 0) === 1,
+    verifiedProductId: expectedProduct,
     credential: {
       transactionId: String(
           transaction.originalTransactionId || transactionId),
@@ -342,9 +346,9 @@ function appleResultFromHistory(history, transactionId, uid) {
   });
 }
 
-async function verifyAppleServerApi(transactionId, uid, environment) {
+async function verifyAppleServerApi(transactionId, uid, environment, expectedProduct = productId) {
   const history = await fetchAppleSubscription(transactionId, environment);
-  return appleResultFromHistory(history, transactionId, uid);
+  return appleResultFromHistory(history, transactionId, uid, expectedProduct);
 }
 
 async function postAppleReceipt(baseUrl, receipt) {
@@ -363,7 +367,7 @@ async function postAppleReceipt(baseUrl, receipt) {
   return response.json();
 }
 
-async function verifyAppleReceipt(receipt) {
+async function verifyAppleReceipt(receipt, expectedProduct = productId) {
   if (!appleSharedSecret.value()) {
     throw new HttpsError(
         "failed-precondition", "App Store receipt verification is not configured.");
@@ -378,7 +382,7 @@ async function verifyAppleReceipt(receipt) {
     throw new HttpsError("permission-denied", "App Store receipt is invalid.");
   }
   const transactions = (response.latest_receipt_info || [])
-      .filter((item) => item.product_id === productId)
+      .filter((item) => item.product_id === expectedProduct)
       .sort((a, b) => Number(b.expires_date_ms) - Number(a.expires_date_ms));
   const latest = transactions[0];
   if (!latest) {
@@ -397,6 +401,7 @@ async function verifyAppleReceipt(receipt) {
       (expiresAt > Date.now() ? "active" : "expired"),
     expiresAt,
     willRenew: String(renewal.auto_renew_status || "0") === "1",
+    verifiedProductId: expectedProduct,
     credential: {
       transactionId: String(latest.original_transaction_id),
       receipt,
@@ -404,7 +409,7 @@ async function verifyAppleReceipt(receipt) {
   });
 }
 
-async function verifyApple(verificationData, purchaseId, uid) {
+async function verifyApple(verificationData, purchaseId, uid, expectedProduct = productId) {
   if (!appleIapEnabled) {
     throw new HttpsError(
         "failed-precondition", "App Store purchases are not enabled for this deployment.");
@@ -412,22 +417,22 @@ async function verifyApple(verificationData, purchaseId, uid) {
   const jws = decodeJwsPayload(verificationData);
   if (jws?.transactionId) {
     return verifyAppleServerApi(
-        String(jws.transactionId), uid, jws.environment);
+        String(jws.transactionId), uid, jws.environment, expectedProduct);
   }
   if (purchaseId && /^\d+$/.test(purchaseId)) {
     try {
-      return await verifyAppleServerApi(purchaseId, uid);
+      return await verifyAppleServerApi(purchaseId, uid, undefined, expectedProduct);
     } catch (error) {
       if (!(error instanceof HttpsError) ||
           error.code !== "failed-precondition") throw error;
     }
   }
-  return verifyAppleReceipt(verificationData);
+  return verifyAppleReceipt(verificationData, expectedProduct);
 }
 
-async function verifyCredential(provider, credential, uid) {
+async function verifyCredential(provider, credential, uid, expectedProduct = productId) {
   if (provider === "google_play") {
-    return verifyGoogle(credential.purchaseToken, uid);
+    return verifyGoogle(credential.purchaseToken, uid, expectedProduct);
   }
   if (provider === "app_store") {
     if (!appleIapEnabled) {
@@ -436,13 +441,13 @@ async function verifyCredential(provider, credential, uid) {
     }
     if (credential.transactionId) {
       try {
-        return await verifyAppleServerApi(credential.transactionId, uid);
+        return await verifyAppleServerApi(credential.transactionId, uid, undefined, expectedProduct);
       } catch (error) {
         if (!credential.receipt || !(error instanceof HttpsError) ||
             error.code !== "failed-precondition") throw error;
       }
     }
-    return verifyAppleReceipt(credential.receipt);
+    return verifyAppleReceipt(credential.receipt, expectedProduct);
   }
   throw new HttpsError("invalid-argument", "Unknown store provider.");
 }
@@ -451,6 +456,8 @@ function publicEntitlement(uid, value) {
   const expiryMillis = timestampMillis(value?.expiresAt);
   return {
     userId: uid,
+    source: value?.source || "personal",
+    teamId: value?.teamId || null,
     active: Boolean(value?.active) && expiryMillis > Date.now(),
     status: value?.status || "inactive",
     productId: value?.productId || null,
@@ -478,28 +485,40 @@ async function saveVerifiedPurchase(uid, result) {
     transaction.set(reference, {
       uid,
       provider: result.provider,
-      productId,
+      productId: result.productId,
       credential: result.credential,
       createdAt: existing.exists ?
         existing.data().createdAt : FieldValue.serverTimestamp(),
       verifiedAt: FieldValue.serverTimestamp(),
     }, {merge: true});
-    transaction.set(entitlement, {
+    if (!teamPlans[result.productId]) transaction.set(entitlement, {
       active: result.active,
       status: result.status,
-      productId,
+      productId: result.productId,
       provider: result.provider,
       expiresAt: result.expiresAt,
       willRenew: result.willRenew,
       verifiedAt: FieldValue.serverTimestamp(),
     });
   });
-  return publicEntitlement(uid, result);
+  if (teamPlans[result.productId]) await syncTeamLicense(uid, result);
+  return combinedEntitlement(uid, teamPlans[result.productId] ? null : result);
+}
+
+async function combinedEntitlement(uid, personal) {
+  const team = await teamEntitlement(uid);
+  if (!personal) {
+    const stored = await db.doc(`users/${uid}/privateData/subscription`).get();
+    personal = stored.data();
+  }
+  return publicEntitlement(uid, chooseBest([personal, team].filter(Boolean)));
 }
 
 function chooseBest(results) {
   return [...results].sort((a, b) => {
-    if (a.active !== b.active) return a.active ? -1 : 1;
+    const activeA = Boolean(a.active) && timestampMillis(a.expiresAt) > Date.now();
+    const activeB = Boolean(b.active) && timestampMillis(b.expiresAt) > Date.now();
+    if (activeA !== activeB) return activeA ? -1 : 1;
     return timestampMillis(b.expiresAt) - timestampMillis(a.expiresAt);
   })[0];
 }
@@ -507,14 +526,18 @@ function chooseBest(results) {
 async function refreshUser(uid) {
   const purchases = await db.collection(purchaseCollection)
       .where("uid", "==", uid).limit(20).get();
-  if (purchases.empty) return publicEntitlement(uid, null);
+  if (purchases.empty) return combinedEntitlement(uid, null);
   const results = [];
+  const teamResults = [];
   let lastError;
   for (const purchase of purchases.docs) {
     try {
       const data = purchase.data();
-      results.push(await verifyCredential(
-          data.provider, data.credential || {}, uid));
+      if (!subscriptionProductIds.has(data.productId || productId)) continue;
+      const verified = await verifyCredential(
+          data.provider, data.credential || {}, uid, data.productId || productId);
+      if (teamPlans[verified.productId]) teamResults.push(verified);
+      else results.push(verified);
       await purchase.ref.set({verifiedAt: FieldValue.serverTimestamp()},
           {merge: true});
     } catch (error) {
@@ -522,22 +545,31 @@ async function refreshUser(uid) {
       console.error("Stored subscription revalidation failed", purchase.id, error);
     }
   }
-  if (!results.length) {
+  if (teamResults.length) {
+    teamResults.sort((a, b) => {
+      if (a.active !== b.active) return a.active ? -1 : 1;
+      return teamPlans[b.productId].capacity - teamPlans[a.productId].capacity ||
+        timestampMillis(b.expiresAt) - timestampMillis(a.expiresAt);
+    });
+    await syncTeamLicense(uid, teamResults[0], {replaceExisting: true});
+  }
+  if (!results.length && !teamResults.length && lastError) {
     throw lastError instanceof HttpsError ? lastError :
       new HttpsError("unavailable", "Subscription verification failed.");
   }
   const result = chooseBest(results);
+  if (!result) return combinedEntitlement(uid, null);
   await db.collection("users").doc(uid).collection("privateData")
       .doc("subscription").set({
         active: result.active,
         status: result.status,
-        productId,
+        productId: result.productId,
         provider: result.provider,
         expiresAt: result.expiresAt,
         willRenew: result.willRenew,
         verifiedAt: FieldValue.serverTimestamp(),
       });
-  return publicEntitlement(uid, result);
+  return combinedEntitlement(uid, result);
 }
 
 async function refreshPurchase(provider, identity) {
@@ -555,7 +587,7 @@ exports.verifySubscriptionPurchase = onCall(
       const uid = requireUid(request);
       const requestedProduct = checkedString(
           request.data?.productId, "productId", 200);
-      if (requestedProduct !== productId) {
+      if (!subscriptionProductIds.has(requestedProduct)) {
         throw new HttpsError("invalid-argument", "Unknown subscription product.");
       }
       const source = checkedString(request.data?.source, "source", 100);
@@ -565,9 +597,9 @@ exports.verifySubscriptionPurchase = onCall(
         request.data.purchaseId : null;
       let result;
       if (source === "google_play") {
-        result = await verifyGoogle(verificationData, uid);
+        result = await verifyGoogle(verificationData, uid, requestedProduct);
       } else if (source === "app_store") {
-        result = await verifyApple(verificationData, purchaseId, uid);
+        result = await verifyApple(verificationData, purchaseId, uid, requestedProduct);
       } else {
         throw new HttpsError("invalid-argument", "Unsupported purchase source.");
       }
@@ -626,6 +658,9 @@ if (appleIapEnabled) {
 exports._test = {
   appleResultFromHistory,
   appleNotificationVerifier,
+  saveVerifiedPurchase,
+  combinedEntitlement,
+  chooseBest,
   decodeJwsPayload,
   googleStateIsEntitled,
   normalizedResult,

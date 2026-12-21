@@ -57,6 +57,20 @@ final teamMemberIdsProvider = StreamProvider<List<String>>((ref) {
   return ref.watch(teamRepositoryProvider).watchMemberIds(membership.teamId);
 });
 
+final teamRosterProvider = StreamProvider<List<TeamMember>>((ref) {
+  final membership = ref.watch(teamMembershipProvider).asData?.value;
+  if (membership == null) return Stream.value(const []);
+  return ref.watch(teamRepositoryProvider).watchMembers(membership.teamId);
+});
+
+final removedTeamMembersProvider = StreamProvider<List<TeamMember>>((ref) {
+  final membership = ref.watch(teamMembershipProvider).asData?.value;
+  if (membership == null || !membership.isOwner) return Stream.value(const []);
+  return ref
+      .watch(teamRepositoryProvider)
+      .watchMembers(membership.teamId, removed: true);
+});
+
 final teamAccessCodeProvider = StreamProvider<String?>((ref) {
   final membership = ref.watch(teamMembershipProvider).asData?.value;
   if (membership == null || !membership.isOwner) return Stream.value(null);

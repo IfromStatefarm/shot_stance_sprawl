@@ -585,8 +585,8 @@ class _EmptyRecordingLibrary extends StatelessWidget {
                 : context
                     .tr("Your next recorded drill review will show up here."),
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            style: const TextStyle(
+              color: AppBrandColors.black,
               fontWeight: FontWeight.w700,
             ),
           ),

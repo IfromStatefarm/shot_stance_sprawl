@@ -197,6 +197,9 @@ exports.deleteAccountData = onCall(
       }
 
       await removeAccountFromTeam(uid);
+      await db.collection("teamLicenses").doc(uid).delete();
+      const removedTeamRecords = await db.collectionGroup("removedMembers").where("uid", "==", uid).get();
+      await Promise.all(removedTeamRecords.docs.map((document) => document.ref.delete()));
       await removeBadgeAchievements(uid);
       await getStorage().bucket().deleteFiles({
         prefix: `teamPhotoUploads/${uid}/`,

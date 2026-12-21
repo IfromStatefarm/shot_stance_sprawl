@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app_theme.dart';
 import '../../l10n/app_text.dart';
 import '../drill/providers.dart';
+import 'team_licensing_screen.dart';
 
 Future<void> showMembershipPlans(BuildContext context) =>
     showModalBottomSheet<void>(
@@ -340,6 +341,18 @@ class MembershipSheet extends ConsumerWidget {
                                       'Выбрать стартовое предложение'))),
                             ],
                           ),
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          key: const Key('membership-team-licensing'),
+                          onPressed: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const TeamLicensingScreen(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.groups_outlined),
+                          label: Text(_copy(context, 'View team packages',
+                              'Ver paquetes de equipo', 'Тарифы для команды')),
+                        ),
                         const SizedBox(height: 8),
                         Wrap(alignment: WrapAlignment.center, children: [
                           TextButton(

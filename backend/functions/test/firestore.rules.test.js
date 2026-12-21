@@ -336,3 +336,19 @@ test("leaving a team removes teammate profile access", async () => {
   });
   await assertFails(getDoc(doc(client("bob"), "safeProfiles/alice")));
 });
+
+test("license authority and roster removal records are protected from client writes", async () => {
+  await seed("teams/licensed", {ownerUid: "coach", status: "active", license: {active: true, capacity: 15}});
+  await seed("teams/licensed/members/coach", {uid: "coach", role: "owner"});
+  await seed("teams/licensed/members/player", {uid: "player", role: "member"});
+  await seed("teams/licensed/removedMembers/removed", {uid: "removed", displayName: "Removed player"});
+  await seed("teamLicenses/coach", {active: true, productId: "snap_go_team_15_annual"});
+  await assertSucceeds(getDoc(doc(client("coach"), "teamLicenses/coach")));
+  await assertFails(getDoc(doc(client("player"), "teamLicenses/coach")));
+  await assertFails(updateDoc(doc(client("coach"), "teamLicenses/coach"), {active: true}));
+  await assertFails(setDoc(doc(client("player"), "teamLicenses/player"), {active: true}));
+  await assertSucceeds(getDocs(collection(client("coach"), "teams/licensed/removedMembers")));
+  await assertFails(getDocs(collection(client("player"), "teams/licensed/removedMembers")));
+  await assertFails(deleteDoc(doc(client("coach"), "teams/licensed/removedMembers/removed")));
+  await assertFails(updateDoc(doc(client("coach"), "teams/licensed"), {license: {active: true, capacity: 100}}));
+});

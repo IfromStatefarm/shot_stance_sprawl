@@ -450,8 +450,8 @@ class BadgeEngine {
     required double minIntervalSeconds,
     required double maxIntervalSeconds,
   }) {
-    if (minIntervalSeconds <= 0.6 && maxIntervalSeconds <= 1.6) return 10;
-    if (maxIntervalSeconds <= 2.1) return 8;
+    if (minIntervalSeconds <= 1.6 && maxIntervalSeconds <= 1.6) return 10;
+    if (maxIntervalSeconds <= 3.1) return 8;
     if (maxIntervalSeconds <= 4.1) return 5;
     return 3;
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -13,22 +14,28 @@ import '../../core/firebase_bootstrap.dart';
 import '../compliance/compliance.dart';
 import 'data/pro_purchase_repository.dart';
 import 'membership_catalog.dart';
+import 'team_license.dart';
 
 export 'membership_catalog.dart';
 
 const Set<String> proProductIds = {coachModeProductId};
+final subscriptionProductIds = {
+  ...proProductIds,
+  ...TeamLicensePlan.all.map((plan) => plan.productId)
+};
 const String privacyPolicyUrl =
     'https://keepkidswrestling.com/snap-and-go/privacy';
 const String termsOfUseUrl = 'https://keepkidswrestling.com/snap-and-go/terms';
 const String coachModeUnavailableMessage =
     'Coach Mode purchases are temporarily unavailable. Please try again later.';
 
-String subscriptionManagementUrl(TargetPlatform platform) {
+String subscriptionManagementUrl(TargetPlatform platform,
+    {String productId = 'snap_go_pro_monthly'}) {
   if (platform == TargetPlatform.iOS || platform == TargetPlatform.macOS) {
     return 'https://apps.apple.com/account/subscriptions';
   }
   return 'https://play.google.com/store/account/subscriptions'
-      '?sku=snap_go_pro_monthly&package=com.snapandgo.shadowwrestling';
+      '?sku=${Uri.encodeQueryComponent(productId)}&package=com.snapandgo.shadowwrestling';
 }
 
 bool shouldCompleteVerifiedPurchase({
@@ -44,7 +51,7 @@ String userFacingPurchaseError(
 }) {
   final trimmed = message?.trim();
   if (trimmed == null || trimmed.isEmpty) return fallback;
-  if (proProductIds.any(trimmed.contains)) return fallback;
+  if (subscriptionProductIds.any(trimmed.contains)) return fallback;
   return trimmed;
 }
 
@@ -80,6 +87,7 @@ class ProPurchaseState {
   final DateTime? expiresAt;
   final bool willRenew;
   final String entitlementStatus;
+  final String entitlementSource;
   final String? errorMessage;
 
   const ProPurchaseState({
@@ -94,6 +102,7 @@ class ProPurchaseState {
     this.expiresAt,
     this.willRenew = false,
     this.entitlementStatus = 'inactive',
+    this.entitlementSource = 'personal',
     this.errorMessage,
   });
 
@@ -128,6 +137,7 @@ class ProPurchaseState {
     Object? expiresAt = _unset,
     bool? willRenew,
     String? entitlementStatus,
+    String? entitlementSource,
     Object? errorMessage = _unset,
   }) {
     return ProPurchaseState(
@@ -146,6 +156,7 @@ class ProPurchaseState {
           : expiresAt as DateTime?,
       willRenew: willRenew ?? this.willRenew,
       entitlementStatus: entitlementStatus ?? this.entitlementStatus,
+      entitlementSource: entitlementSource ?? this.entitlementSource,
       errorMessage: identical(errorMessage, _unset)
           ? this.errorMessage
           : errorMessage as String?,
@@ -157,6 +168,11 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
   final InAppPurchase _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
   StreamSubscription<User?>? _authSubscription;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+      _membershipSubscription;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _teamSubscription;
+  String? _watchedTeamId;
+  String? _teamLicenseSignature;
   Timer? _expiryTimer;
   Timer? _periodicRefreshTimer;
   ProPurchaseRepository? _repository;
@@ -186,6 +202,8 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
     ref.onDispose(() {
       _purchaseSubscription?.cancel();
       _authSubscription?.cancel();
+      _membershipSubscription?.cancel();
+      _teamSubscription?.cancel();
       _expiryTimer?.cancel();
       _periodicRefreshTimer?.cancel();
     });
@@ -201,6 +219,7 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
         _authSubscription = FirebaseAuth.instance.userChanges().listen((user) {
           if (user?.uid == _entitlementUid) return;
           _clearEntitlement();
+          _watchTeamAccess(user?.uid);
           if (user != null) unawaited(_refreshEntitlement(showErrors: false));
         });
         await _refreshEntitlement(showErrors: false);
@@ -224,9 +243,10 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
         return;
       }
 
-      final response = await _iap.queryProductDetails(proProductIds);
-      final missingProduct =
-          response.notFoundIDs.isNotEmpty ? coachModeUnavailableMessage : null;
+      final response = await _iap.queryProductDetails(subscriptionProductIds);
+      final missingProduct = response.notFoundIDs.any(proProductIds.contains)
+          ? coachModeUnavailableMessage
+          : null;
 
       state = state.copyWith(
         storeAvailable: true,
@@ -243,14 +263,68 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
   }
 
   Future<void> buyPro({MembershipPlan plan = MembershipPlan.monthly}) async {
+    if (!state.canViewPlans || state.loading || !state.storeAvailable) return;
+    await _buyProduct(state.optionFor(plan)?.product);
+  }
+
+  Future<void> buyTeamLicense(TeamLicensePlan plan) async {
+    final user = FirebaseBootstrap.isAvailable
+        ? FirebaseAuth.instance.currentUser
+        : null;
+    if (user == null) {
+      state = state.copyWith(
+          errorMessage:
+              'Sign in and create a team before buying a team license.');
+      return;
+    }
+    final membership = await FirebaseFirestore.instance
+        .doc('users/${user.uid}/privateData/team')
+        .get();
+    if (membership.data()?['role'] != 'owner') {
+      state = state.copyWith(
+          errorMessage: 'Only the team creator can buy a team license.');
+      return;
+    }
+    final teamId = membership.data()!['teamId'];
+    final teamDocument =
+        await FirebaseFirestore.instance.doc('teams/$teamId').get();
+    final rawLicense = teamDocument.data()?['license'];
+    if (rawLicense is Map) {
+      final license =
+          TeamLicense.fromMap(Map<String, dynamic>.from(rawLicense));
+      if (license.isActive ||
+          (license.status == 'capacity_exceeded' &&
+              (license.expiresAt?.isAfter(DateTime.now()) ?? false))) {
+        state = state.copyWith(
+            errorMessage:
+                'Manage your current subscription before changing packages.');
+        return;
+      }
+    }
+    final roster = await FirebaseFirestore.instance
+        .collection('teams/$teamId/members')
+        .get();
+    if (roster.docs.where((doc) => doc.id != user.uid).length > plan.capacity) {
+      state = state.copyWith(
+          errorMessage:
+              'Choose a package with enough seats for your current wrestlers.');
+      return;
+    }
+    ProductDetails? product;
+    for (final candidate in state.products) {
+      if (candidate.id == plan.productId) product = candidate;
+    }
+    await _buyProduct(product);
+  }
+
+  Future<void> _buyProduct(ProductDetails? product) async {
+    if (state.purchasePending || state.restorePending) return;
     if (!state.ageEligible) {
       state = state.copyWith(
         errorMessage: 'Purchases are available only to users age 13 or older.',
       );
       return;
     }
-    if (!state.canViewPlans || state.loading || !state.storeAvailable) return;
-    final product = state.optionFor(plan)?.product;
     if (product == null) {
       state = state.copyWith(
         errorMessage: coachModeUnavailableMessage,
@@ -361,7 +435,7 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
         );
       } else if ((purchase.status == PurchaseStatus.purchased ||
               purchase.status == PurchaseStatus.restored) &&
-          proProductIds.contains(purchase.productID)) {
+          subscriptionProductIds.contains(purchase.productID)) {
         try {
           final repository =
               _repository ?? await ProPurchaseRepository.create();
@@ -447,6 +521,7 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
       activeProductId: isActive ? entitlement.productId : null,
       expiresAt: isActive ? entitlement.expiresAt : null,
       willRenew: isActive && entitlement.willRenew,
+      entitlementSource: entitlement.source,
       entitlementStatus:
           debugOverride && !isActive ? 'debug' : entitlement.status,
       errorMessage: null,
@@ -463,7 +538,45 @@ class ProPurchaseController extends Notifier<ProPurchaseState> {
       expiresAt: null,
       willRenew: false,
       entitlementStatus: debugOverride ? 'debug' : 'inactive',
+      entitlementSource: 'personal',
     );
+  }
+
+  void _watchTeamAccess(String? uid) {
+    unawaited(_membershipSubscription?.cancel());
+    unawaited(_teamSubscription?.cancel());
+    _watchedTeamId = null;
+    _teamLicenseSignature = null;
+    if (uid == null) return;
+    _membershipSubscription = FirebaseFirestore.instance
+        .doc('users/$uid/privateData/team')
+        .snapshots()
+        .listen((membership) {
+      final teamId = membership.data()?['teamId'] as String?;
+      if (teamId == _watchedTeamId) return;
+      _watchedTeamId = teamId;
+      _teamLicenseSignature = null;
+      unawaited(_teamSubscription?.cancel());
+      if (state.entitlementSource == 'team') _clearEntitlement();
+      unawaited(_refreshEntitlement(showErrors: false));
+      if (teamId == null) return;
+      _teamSubscription = FirebaseFirestore.instance
+          .doc('teams/$teamId')
+          .snapshots()
+          .listen((team) {
+        final license = team.data()?['license'] as Map?;
+        final signature =
+            '${team.data()?['status']}:${license?['active']}:${license?['productId']}:${license?['expiresAt']}:${license?['capacity']}';
+        if (signature == _teamLicenseSignature) return;
+        _teamLicenseSignature = signature;
+        if (state.entitlementSource == 'team') _clearEntitlement();
+        unawaited(_refreshEntitlement(showErrors: false));
+      }, onError: (Object error) {
+        if (state.entitlementSource == 'team') _clearEntitlement();
+      });
+    }, onError: (Object error) {
+      if (state.entitlementSource == 'team') _clearEntitlement();
+    });
   }
 
   String _verificationError(Object error) {

@@ -78,3 +78,8 @@ service account Android Publisher API access. These notifications trigger an
 immediate store recheck for cancellations, refunds, revocations, and
 chargebacks; clients also recheck at startup, after restore, on account change,
 and every 15 minutes while running.
+
+## Annual team licenses
+
+See ../docs/team_licensing.md for the annual product catalog, owner license
+verification, capacity enforcement, member removal, deployment, and test steps.

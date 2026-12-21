@@ -3,6 +3,9 @@
 Shadow wrestling drill assistant, organized as one repository with independently
 buildable frontend and backend projects.
 
+The combined testing version is **1.1.0 (build 2)**. See
+[included changes and device installation](docs/consolidated_version.md).
+
 | Directory | Responsibility |
 | --- | --- |
 | [`frontend/`](frontend/README.md) | Flutter app, Android/iOS projects, client Firebase configuration, bundled media, and Flutter tests |
@@ -57,7 +60,7 @@ From `frontend/`, build the signed production upload bundle:
 ```sh
 flutter clean
 flutter pub get
-flutter build appbundle --flavor prod --release --build-name=1.0.0 --build-number=1
+flutter build appbundle --flavor prod --release --build-name=1.1.0 --build-number=2
 python ../scripts/verify_android_release_artifact.py build/app/outputs/bundle/prodRelease/app-prod-release.aab
 ```
 
@@ -78,6 +81,6 @@ the Android package compatible with already installed clients.
 See [publishing and migration](docs/publishing.md), [Firebase environments](docs/firebase_environments.md),
 [store disclosures](docs/store_privacy_disclosures.md), and [iOS release](docs/ios_release.md).
 
-Interface languages are English, Español, and Русский, selected in **Setup > Language**.
+Interface languages are English, Español, and Русский, selected in **Setup > App preferences > Language**.
 
 Verified production resources and remaining release gates are recorded in [production Firebase setup](docs/production_firebase_setup.md).

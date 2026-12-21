@@ -13,6 +13,8 @@ import 'workout_presets.dart';
 import 'voice_packs.dart';
 
 export 'models.dart';
+export 'difficulty.dart';
+export 'difficulty_policy.dart';
 export 'languages.dart';
 export 'drill_engine.dart';
 export 'training_progress_provider.dart';

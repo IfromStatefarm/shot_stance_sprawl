@@ -342,9 +342,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     };
 
     final intervals = switch (profile.pushLevel) {
-      OnboardingPushLevel.build => (3.0, 5.0),
-      OnboardingPushLevel.hard => (1.0, 2.0),
-      OnboardingPushLevel.max => (0.5, 1.5),
+      OnboardingPushLevel.build => DrillDifficulty.easy.intervalRange,
+      OnboardingPushLevel.hard => DrillDifficulty.hard.intervalRange,
+      OnboardingPushLevel.max => DrillDifficulty.danGable.intervalRange,
     };
 
     final duration = switch (profile.goal) {

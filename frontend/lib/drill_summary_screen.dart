@@ -743,7 +743,8 @@ class _DrillSummaryScreenState extends ConsumerState<DrillSummaryScreen>
   void _startOvertime(BuildContext context) {
     unawaited(AppInteractionFeedback.overtimeSelected());
     final preset = defaultOvertimeWorkoutPreset;
-    final difficulty = _intervalForDifficulty(preset.recommendedDifficulty);
+    final difficulty =
+        DrillDifficulty.forScore(preset.recommendedDifficulty).intervalRange;
     final notifier = ref.read(drillConfigProvider.notifier);
     final shouldDisableFreeRecording =
         !ref.read(isProProvider) && ref.read(drillConfigProvider).videoEnabled;
@@ -1294,13 +1295,6 @@ class _NextChaseCard extends StatelessWidget {
       ),
     );
   }
-}
-
-(double, double) _intervalForDifficulty(int difficulty) {
-  if (difficulty <= 3) return (3.0, 5.0);
-  if (difficulty <= 6) return (2.0, 4.0);
-  if (difficulty <= 8) return (1.0, 2.0);
-  return (0.5, 1.5);
 }
 
 int _badgeRemaining(Badge badge) {

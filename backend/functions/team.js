@@ -4,6 +4,7 @@ const {getStorage} = require("firebase-admin/storage");
 const {HttpsError, onCall} = require("firebase-functions/v2/https");
 const {logger} = require("firebase-functions");
 const {enforceAppCheck} = require("./app_check");
+const {licenseActive, licensedCapacity, syncTeamLicense} = require("./team_licensing");
 
 const db = getFirestore();
 const options = {enforceAppCheck};
@@ -110,7 +111,7 @@ async function createTeam(uid, data) {
           }
           transaction.create(team, {
             name, state, photoPath: photo.path, ownerUid: uid,
-            status: "active", createdAt: FieldValue.serverTimestamp(),
+            status: "active", wrestlerCount: 0, createdAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp(),
           });
           transaction.create(team.collection("private").doc("access"), {code});
@@ -121,10 +122,11 @@ async function createTeam(uid, data) {
             updatedAt: FieldValue.serverTimestamp(),
           });
           transaction.create(team.collection("members").doc(uid), {
-            uid, role: "owner", joinedAt: FieldValue.serverTimestamp(),
+            uid, role: "owner", displayName: account.data().displayName || "Coach", joinedAt: FieldValue.serverTimestamp(),
           });
         });
         await photo.source.delete({ignoreNotFound: true}).catch(() => {});
+        await syncTeamLicense(uid);
         return {teamId: team.id};
       } catch (error) {
         if (error instanceof HttpsError && error.message === "Code collision.") continue;
@@ -159,12 +161,25 @@ async function joinTeam(uid, inputCode) {
     if (team.data()?.status !== "active") {
       throw new HttpsError("not-found", "Team code not found.");
     }
+    const teamDocument = teamRef(teamId);
+    const [removed, roster] = await Promise.all([
+      transaction.get(teamDocument.collection("removedMembers").doc(uid)),
+      transaction.get(teamDocument.collection("members")),
+    ]);
+    if (removed.exists) {
+      throw new HttpsError("permission-denied", "Your coach must allow you to rejoin this team.");
+    }
+    const count = roster.docs.filter((doc) => doc.id !== team.data().ownerUid).length;
+    if (licenseActive(team.data().license) && count >= licensedCapacity(team.data().license)) {
+      throw new HttpsError("resource-exhausted", "This team license is full. Ask your coach about more seats.");
+    }
+    transaction.update(teamDocument, {wrestlerCount: count + 1});
     transaction.create(membershipRef(uid), {
       teamId, role: "member", joinedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
     transaction.create(teamRef(teamId).collection("members").doc(uid), {
-      uid, role: "member", joinedAt: FieldValue.serverTimestamp(),
+      uid, role: "member", displayName: account.data().displayName || "Wrestler", joinedAt: FieldValue.serverTimestamp(),
     });
   });
   return {joined: true};
@@ -211,15 +226,22 @@ async function editTeam(uid, data) {
 }
 
 async function leaveTeam(uid) {
+  let ownerUid;
   await db.runTransaction(async (transaction) => {
     const member = await transaction.get(membershipRef(uid));
     if (!member.exists) return;
     if (member.data().role === "owner") {
       throw new HttpsError("failed-precondition", "Delete your team instead.");
     }
+    const team = await transaction.get(teamRef(member.data().teamId));
+    ownerUid = team.data()?.ownerUid;
+    if (team.exists) transaction.update(team.ref, {
+      wrestlerCount: Math.max(0, (team.data().wrestlerCount || 1) - 1),
+    });
     transaction.delete(membershipRef(uid));
     transaction.delete(teamRef(member.data().teamId).collection("members").doc(uid));
   });
+  if (ownerUid) await syncTeamLicense(ownerUid);
   return {left: true};
 }
 
@@ -270,11 +292,52 @@ async function deleteTeam(uid) {
     transaction.delete(membershipRef(uid));
     transaction.delete(teamRef(teamId));
   });
+  await db.recursiveDelete(teamRef(teamId).collection("removedMembers"));
   if (photoPath) {
     await getStorage().bucket().file(photoPath)
         .delete({ignoreNotFound: true}).catch(() => {});
   }
   return {deleted: true};
+}
+
+async function manageTeamMember(uid, targetUid, allowRejoin = false) {
+  const target = teamText(targetUid, "member", 128);
+  if (target === uid) throw new HttpsError("failed-precondition", "The team creator cannot be removed.");
+  await db.runTransaction(async (tx) => {
+    const owner = await tx.get(membershipRef(uid));
+    const teamId = owner.data()?.teamId;
+    if (!teamId || owner.data()?.role !== "owner") {
+      throw new HttpsError("permission-denied", "Only the team creator can manage members.");
+    }
+    const team = await tx.get(teamRef(teamId));
+    if (team.data()?.ownerUid !== uid || team.data()?.status !== "active") {
+      throw new HttpsError("permission-denied", "Only the team creator can manage members.");
+    }
+    const rosterRef = teamRef(teamId).collection("members").doc(target);
+    const removedRef = teamRef(teamId).collection("removedMembers").doc(target);
+    const [member, targetMembership] = await Promise.all([
+      tx.get(rosterRef), tx.get(membershipRef(target)),
+    ]);
+    if (allowRejoin) {
+      tx.delete(removedRef);
+      return;
+    }
+    if (!member.exists || targetMembership.data()?.teamId !== teamId) {
+      throw new HttpsError("not-found", "This wrestler is no longer on your team.");
+    }
+    if (member.data().role === "owner") {
+      throw new HttpsError("failed-precondition", "The team creator cannot be removed.");
+    }
+    tx.set(removedRef, {
+      uid: target, displayName: member.data().displayName || "Wrestler",
+      removedAt: FieldValue.serverTimestamp(),
+    });
+    tx.delete(rosterRef);
+    tx.delete(membershipRef(target));
+    tx.update(team.ref, {wrestlerCount: Math.max(0, (team.data().wrestlerCount || 1) - 1)});
+  });
+  await syncTeamLicense(uid);
+  return {updated: true};
 }
 
 async function removeAccountFromTeam(uid) {
@@ -294,4 +357,8 @@ exports.leaveTeam = onCall(options, async (request) =>
   leaveTeam(uidFor(request)));
 exports.deleteTeam = onCall(options, async (request) =>
   deleteTeam(uidFor(request)));
+exports.removeTeamMember = onCall(options, async (request) =>
+  manageTeamMember(uidFor(request), request.data?.memberUid));
+exports.allowTeamMemberRejoin = onCall(options, async (request) =>
+  manageTeamMember(uidFor(request), request.data?.memberUid, true));
 exports.removeAccountFromTeam = removeAccountFromTeam;
