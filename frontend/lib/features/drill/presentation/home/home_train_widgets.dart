@@ -12,6 +12,7 @@ class _TrainControlDock extends StatelessWidget {
   final bool showFreeVideoDurationHint;
   final double difficultyValue;
   final String difficultyLabel;
+  final bool showDifficultyLockHint;
   final DrillConfig config;
   final VoidCallback onStart;
   final VoidCallback onRecordingTap;
@@ -33,6 +34,7 @@ class _TrainControlDock extends StatelessWidget {
     required this.showFreeVideoDurationHint,
     required this.difficultyValue,
     required this.difficultyLabel,
+    required this.showDifficultyLockHint,
     required this.config,
     required this.onStart,
     required this.onRecordingTap,
@@ -130,6 +132,21 @@ class _TrainControlDock extends StatelessWidget {
                 divisions: 3,
                 onChanged: onDifficultyChanged,
               ),
+              if (showDifficultyLockHint)
+                Padding(
+                  padding: const EdgeInsets.only(left: 28, bottom: 4),
+                  child: Text(
+                    isEs
+                        ? 'Necesitas Coach Mode para la dificultad más alta.'
+                        : context.tr(
+                            'Coach Mode is needed for the hardest difficulty.'),
+                    style: const TextStyle(
+                      color: AppBrandColors.goldDark,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 6),
               Row(
                 children: [

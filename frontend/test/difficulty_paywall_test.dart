@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shot_stance_sprawl/app_theme.dart';
 import 'package:shot_stance_sprawl/features/compliance/compliance.dart';
 import 'package:shot_stance_sprawl/features/drill/drill.dart';
 import 'package:shot_stance_sprawl/home_screen.dart';
@@ -99,10 +100,12 @@ void main() {
     }
   });
 
-  testWidgets('free slider stops at Hard and shows a brief Coach Mode message',
+  testWidgets('free slider stops at Hard and shows a gold hint below the slider',
       (tester) async {
     final container = await _openTrain(tester);
     final slider = _difficultySlider();
+    final hint = find.text('Coach Mode is needed for the hardest difficulty.');
+    expect(hint, findsNothing);
     var rect = tester.getRect(slider);
     await tester.tapAt(Offset(rect.right - 20, rect.center.dy));
     await tester.pumpAndSettle();
@@ -110,8 +113,12 @@ void main() {
     expect(tester.widget<Slider>(slider).value, 2);
     final config = container.read(drillConfigProvider);
     expect((config.minIntervalSeconds, config.maxIntervalSeconds), (1.5, 3.0));
-    expect(find.text('Coach Mode is needed for the hardest difficulty.'),
-        findsOneWidget);
+    expect(hint, findsOneWidget);
+    expect(tester.widget<Text>(hint).style?.color, AppBrandColors.goldDark);
+    expect(tester.getTopLeft(hint).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(slider).dy));
+    expect(tester.getBottomLeft(hint).dy,
+        lessThan(tester.getTopLeft(find.text('Ad libs')).dy));
 
     // Repeated attempts do not stack warning messages.
     await tester.tapAt(Offset(rect.right - 20, rect.center.dy));

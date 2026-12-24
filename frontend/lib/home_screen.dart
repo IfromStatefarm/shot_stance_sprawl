@@ -61,10 +61,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedTabIndex = 2;
   int _tabTransitionDirection = 1;
   bool _showFreeVideoDurationHint = false;
+  bool _showDifficultyLockHint = false;
   final bool _legacyFreeVideoLimitMessageEnabled = false;
   DateTime? _lastFreeVideoDurationToastAt;
-  DateTime? _lastDifficultyLockToastAt;
   Timer? _freeVideoDurationHintTimer;
+  Timer? _difficultyLockHintTimer;
 
   void _updateDifficulty(double value) {
     final requested = DrillDifficulty.values[value.round()];
@@ -82,19 +83,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _showDifficultyLockMessage() {
-    final now = DateTime.now();
-    final lastShown = _lastDifficultyLockToastAt;
-    if (lastShown != null &&
-        now.difference(lastShown) < const Duration(milliseconds: 1200)) {
-      return;
-    }
-    _lastDifficultyLockToastAt = now;
-    _showFadingToast(
-      context,
-      ref.read(languageProvider) == 'es'
-          ? 'Necesitas Coach Mode para la dificultad más alta.'
-          : context.tr('Coach Mode is needed for the hardest difficulty.'),
-    );
+    setState(() => _showDifficultyLockHint = true);
+    _difficultyLockHintTimer?.cancel();
+    _difficultyLockHintTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) {
+        setState(() => _showDifficultyLockHint = false);
+      }
+    });
   }
 
   void _changeTab(int index) {
@@ -422,6 +417,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void dispose() {
     _freeVideoDurationHintTimer?.cancel();
+    _difficultyLockHintTimer?.cancel();
     super.dispose();
   }
 
@@ -666,6 +662,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           showFreeVideoDurationHint: showFreeVideoDurationHint,
           difficultyValue: difficulty.index.toDouble(),
           difficultyLabel: difficulty.label,
+          showDifficultyLockHint: !isPro && _showDifficultyLockHint,
           config: config,
           onStart: () => unawaited(_startConfiguredDrill(isEs: isEs)),
           onRecordingTap: () {
