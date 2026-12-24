@@ -1,0 +1,33 @@
+name: Frontend checks
+
+on:
+  push:
+    paths: ['frontend/**', 'scripts/verify_project_layout.mjs', '.github/workflows/frontend.yml']
+  pull_request:
+    paths: ['frontend/**', 'scripts/verify_project_layout.mjs', '.github/workflows/frontend.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/verify_project_layout.mjs
+        working-directory: .
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub

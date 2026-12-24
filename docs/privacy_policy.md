@@ -140,7 +140,7 @@ We use the following retention rules:
 
 You can export account data or delete your account in **Settings > Account**.
 Deletion requires a recent sign-in. If you no longer have the app, you can
-[request account deletion on the web](https://keepkidswrestling.com/Snap-and-go/account-deletion)
+[request account deletion on the web](https://keepkidswrestling.com/snap-and-go/account-deletion)
 or email us for help with access, correction, export, or deletion. We may need
 to verify the request before acting on it. Deleting a Snap & Go account does
 not cancel an Apple App Store or Google Play subscription; cancel an active

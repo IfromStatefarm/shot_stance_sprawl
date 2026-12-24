@@ -1,0 +1,30 @@
+name: Backend checks
+
+on:
+  push:
+    paths: ['backend/**', 'scripts/verify_project_layout.mjs', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', 'scripts/verify_project_layout.mjs', '.github/workflows/backend.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  functions:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/functions/package-lock.json
+      - run: node scripts/verify_project_layout.mjs
+        working-directory: .
+      - run: npm ci
+      - run: npm run check
+      - run: npm test

@@ -1,62 +1,31 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
+# Local dependencies, generated output, emulator state, and credentials.
+**/node_modules/
+**/build/
+**/coverage/
+**/.dart_tool/
+**/.dart_appdata/
+**/.dart_state/
+**/.firebase/
+**/.firebase_state/
+**/.firebase_cli_home/
+**/firebase-export/
+**/*.log
+debug_log.txt
+**/.env.local
+**/.secret.local
+**/.runtimeconfig.json
+**/*.jks
+**/*.keystore
+**/key.properties
+**/Signing.xcconfig
 .DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
-
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
 .idea/
+**/.kotlin/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.dart_appdata/
-.firebase_cli_home/
-functions/firestore-debug.log
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-/coverage/
-.firebase/
-firebase-debug.log
-firebase-export/
-
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-# Firebase Functions dependencies and generated emulator output
-functions/node_modules/
-functions/firebase-debug.log
-functions/.runtimeconfig.json
-functions/.secret.local
-.dart_state/
-.firebase_state/
-functions/.env.local
-
-# Local Apple signing selection. Commit the example, not a developer's Team ID.
-/ios/Flutter/Signing.xcconfig
+# Local generated remnants left when switching from the former flat layout.
+/.flutter-plugins-dependencies
+/android/
+/ios/
+/linux/
+/macos/
+/windows/

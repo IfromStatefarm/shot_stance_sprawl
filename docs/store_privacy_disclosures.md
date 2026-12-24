@@ -7,9 +7,9 @@ Console. It describes the current Snap & Go codebase. Re-audit it whenever a
 data flow, SDK, backend collection, retention rule, or store policy changes.
 The public policy in `docs/privacy_policy.md` must be published verbatim (or
 with legally reviewed, substantively equivalent text) at
-`https://keepkidswrestling.com/Snap-and-go/privacy` before submission. The standalone
-deletion-request page in `web/account-deletion/index.html` must be published at
-`https://keepkidswrestling.com/Snap-and-go/account-deletion`.
+`https://keepkidswrestling.com/snap-and-go/privacy` before submission. The standalone
+deletion-request page in `frontend/web/account-deletion/index.html` must be published at
+`https://keepkidswrestling.com/snap-and-go/account-deletion`.
 
 ## Common declarations
 
@@ -32,7 +32,7 @@ deletion-request page in `web/account-deletion/index.html` must be published at
 
 ## Apple privacy manifest and App Store Connect
 
-`ios/Runner/PrivacyInfo.xcprivacy` declares the following app-collected data.
+`frontend/ios/Runner/PrivacyInfo.xcprivacy` declares the following app-collected data.
 In App Store Connect, select the matching categories as **Data Linked to You**,
 used for **App Functionality**, and **not used for tracking**.
 
@@ -95,12 +95,12 @@ Before each store submission:
 1. Publish the current public privacy policy and deletion-request page. Confirm
    both load without authentication and that the deletion page's prefilled
    email request works on mobile and desktop.
-2. Enter `https://keepkidswrestling.com/Snap-and-go/account-deletion` as Google Play's
+2. Enter `https://keepkidswrestling.com/snap-and-go/account-deletion` as Google Play's
    account-deletion URL, then confirm App Store Connect and Google Play Console
    answers exactly match the tables above; console-only forms cannot be changed
    from this repository.
 3. Generate and inspect the Xcode privacy report for third-party SDK additions.
-4. Review `pubspec.lock`, Android merged manifests, iOS permissions, Firebase
+4. Review `frontend/pubspec.lock`, Android merged manifests, iOS permissions, Firebase
    products, backend collections, and Cloud Functions for new collection.
 5. Exercise team-code joining, team-photo replacement/deletion, data export,
    account deletion (including staged photos and server-only qualification
